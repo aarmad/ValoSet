@@ -37,6 +37,10 @@ Showcase: [YouTube](https://www.youtube.com/watch?v=IBO6WpkKm04)
 
 ValoVault is built with a [**Go**](https://go.dev/) backend and a web-based frontend wrapped in a native desktop application using [**Tauri**](https://tauri.app/) and [**Next.js**](https://nextjs.org/) (using [**React**](https://react.dev/)).
 
+## AI Disclaimer
+
+The backend and the underlying technology that makes ValoVault work were written completely by hand. The frontend designs and the website were written by AI.
+
 ## For Developers
 
 Interested in contributing? Here's how to get the development environment set up.
