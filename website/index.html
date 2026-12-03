@@ -64,6 +64,17 @@
           View source
         </a>
       </div>
+      <p class="launch-stat">
+        <b class="launch-count" id="launchCount">5,200+</b>
+        <span class="launch-label">app launches and counting</span>
+        <button type="button" class="stat-help" id="launchHelpBtn" aria-label="How is this counted?" aria-expanded="false" aria-describedby="launchHelp">?</button>
+        <span class="stat-pop" id="launchHelp" role="note">
+          <strong>No tracking involved.</strong> The app checks GitHub for updates
+          on every start by downloading a small file (<code>latest.json</code>).
+          GitHub counts those downloads publicly, and this number is their sum.
+          ValoVault collects no data.
+        </span>
+      </p>
       <p class="meta-note">Free and open source <span class="sep">/</span> <code>.msi</code> installer <span class="sep">/</span> updates itself</p>
     </div>
 
@@ -353,6 +364,110 @@ cd ../frontend &amp;&amp; npx tauri dev</code></pre>
     root.classList.add('is-manual');
     stateEl.textContent = 'Manual';
   }
+})();
+
+/* Launch counter. The app fetches latest.json from the newest GitHub release
+   on every start (updater check), so the summed download count of that asset
+   across all releases is the number of launches. Read live from the public
+   GitHub API; the markup's static number is the fallback. */
+(function () {
+  var el = document.getElementById('launchCount');
+  if (!el || !window.fetch) return;
+
+  var API      = 'https://api.github.com/repos/truearken/valovault/releases?per_page=100';
+  var KEY      = 'vvLaunches';
+  var INTERVAL = 120000; // 30 requests/hour, under GitHub's 60/hour unauthenticated limit
+  var FLOOR    = 5200;   // never show less than the static fallback
+
+  var reduced   = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var shown     = 0;
+  var lastFetch = 0;
+  var raf       = null;
+
+  function paint(n) {
+    el.textContent = Math.round(n).toLocaleString('en-US');
+  }
+
+  function show(target) {
+    if (target <= shown) return;
+    var from  = shown;
+    var first = from === 0;
+    shown = target;
+    if (raf) cancelAnimationFrame(raf);
+
+    if (reduced) { paint(target); return; }
+
+    if (!first) {
+      el.classList.remove('bump');
+      void el.offsetWidth;
+      el.classList.add('bump');
+    }
+
+    var dur = first ? 1200 : 600;
+    var t0  = null;
+    raf = requestAnimationFrame(function step(t) {
+      if (t0 === null) t0 = t;
+      var p = Math.min((t - t0) / dur, 1);
+      var eased = 1 - Math.pow(1 - p, 3);
+      paint(from + (target - from) * eased);
+      if (p < 1) raf = requestAnimationFrame(step);
+    });
+  }
+
+  function refresh() {
+    if (document.hidden) return;
+    if (Date.now() - lastFetch < INTERVAL - 5000) return;
+    lastFetch = Date.now();
+
+    fetch(API, { headers: { Accept: 'application/vnd.github+json' } })
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
+      .then(function (releases) {
+        var sum = 0;
+        releases.forEach(function (rel) {
+          (rel.assets || []).forEach(function (a) {
+            if (a.name === 'latest.json') sum += a.download_count || 0;
+          });
+        });
+        if (sum < FLOOR) return;
+        try { sessionStorage.setItem(KEY, JSON.stringify({ sum: sum, time: lastFetch })); } catch (e) {}
+        show(sum);
+      })
+      .catch(function () { /* offline or rate limited: keep the current number */ });
+  }
+
+  try {
+    var cached = JSON.parse(sessionStorage.getItem(KEY));
+    if (cached && cached.sum >= FLOOR) {
+      lastFetch = cached.time || 0;
+      show(cached.sum);
+    }
+  } catch (e) {}
+
+  refresh();
+  setInterval(refresh, INTERVAL);
+  document.addEventListener('visibilitychange', refresh);
+})();
+
+/* Counter explainer: hover/focus works in CSS alone, click pins it open. */
+(function () {
+  var btn = document.getElementById('launchHelpBtn');
+  var pop = document.getElementById('launchHelp');
+  if (!btn || !pop) return;
+
+  function set(open) {
+    pop.classList.toggle('is-open', open);
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+
+  btn.addEventListener('click', function () {
+    set(!pop.classList.contains('is-open'));
+  });
+  document.addEventListener('click', function (e) {
+    if (e.target !== btn && !pop.contains(e.target)) set(false);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { set(false); btn.blur(); }
+  });
 })();
 </script>
 
