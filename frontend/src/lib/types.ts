@@ -18,12 +18,22 @@ export function isVariant(p: Preset | undefined | null) {
     return p?.parentUuid ? true : false;
 }
 
+export interface FavoriteSkin {
+    skinId: string;
+    skinLevelId: string;
+    chromaId: string;
+}
+
 export interface LoadoutItemV1 {
     skinId: string;
     skinLevelId: string;
     chromaId: string;
     charmID?: string;
     charmLevelID?: string;
+    // When true, a random entry from `favorites` is picked each time the loadout
+    // is applied. skinId/skinLevelId/chromaId hold the first favorite for display.
+    randomFavorite?: boolean;
+    favorites?: FavoriteSkin[];
 }
 
 export interface Weapon {

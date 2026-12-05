@@ -16,28 +16,33 @@ type PresetListProps = {
     onTogglePreset: (preset: Preset, checked: boolean) => void;
     defaultPreset: Preset;
     agents: Agent[];
+    compactAgents?: boolean;
 };
 
-export default function PresetList({ presets, selectedPreset, onPresetSelect, onPresetDelete, onPresetApply, onPresetRename, onCreateVariant, onCopyPreset, onTogglePreset, defaultPreset, agents }: PresetListProps) {
+export default function PresetList({ presets, selectedPreset, onPresetSelect, onPresetDelete, onPresetApply, onPresetRename, onCreateVariant, onCopyPreset, onTogglePreset, defaultPreset, agents, compactAgents = false }: PresetListProps) {
     const savedPresets = Array.isArray(presets) ? presets.filter(p => p.uuid !== 'default-preset') : [];
 
-    const getAgentIcons = (agentIds: string[] | undefined) => {
-        if (!agentIds) return null;
+    const renderAgentIcon = (agentId: string) => {
+        const agent = agents.find(a => a.uuid === agentId);
+        return agent ? <Image key={agent.uuid} src={agent.displayIcon} alt={agent.displayName} width={22} height={22} className="me-1 rounded-circle" unoptimized /> : null;
+    };
 
-        if (agentIds.length > 3) {
-            const firstTwoAgents = agentIds.slice(0, 2);
-            const icons = firstTwoAgents.map(agentId => {
-                const agent = agents.find(a => a.uuid === agentId);
-                return agent ? <Image key={agent.uuid} src={agent.displayIcon} alt={agent.displayName} width={22} height={22} className="me-1 rounded-circle" unoptimized /> : null;
-            });
+    const getAgentIcons = (agentIds: string[] | undefined) => {
+        if (!agentIds || agentIds.length === 0) return null;
+
+        // Compact mode: show the first 2 agents + a "+N" pill. Off by default.
+        if (compactAgents && agentIds.length > 3) {
+            const icons = agentIds.slice(0, 2).map(renderAgentIcon);
             icons.push(<span key="plus" className="me-1 rounded-circle border d-inline-flex align-items-center justify-content-center" style={{ width: 30, height: 22 }}>+{agentIds.length - 2}</span>);
             return icons;
         }
 
-        return agentIds.map(agentId => {
-            const agent = agents.find(a => a.uuid === agentId);
-            return agent ? <Image key={agent.uuid} src={agent.displayIcon} alt={agent.displayName} width={22} height={22} className="me-1 rounded-circle" unoptimized /> : null;
-        });
+        // Default: show every assigned agent, wrapping as needed.
+        return (
+            <div className="d-flex flex-wrap align-items-center" style={{ rowGap: 4 }}>
+                {agentIds.map(renderAgentIcon)}
+            </div>
+        );
     };
 
     const topLevelPresets = savedPresets.filter(p => !p.parentUuid);

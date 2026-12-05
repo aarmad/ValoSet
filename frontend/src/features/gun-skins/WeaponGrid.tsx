@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useEffect } from 'react';
 import { useData } from '@/context/DataContext';
-import { Weapon, LoadoutItemV1, Skin } from '@/lib/types';
+import { Weapon, LoadoutItemV1, Skin, FavoriteSkin } from '@/lib/types';
 import WeaponCard from './WeaponCard';
 import SkinList from './SkinList';
 import LevelAndChromaSelector from './LevelAndChromaSelector';
@@ -26,13 +26,14 @@ function useElementSize(el: HTMLDivElement | null) {
 
 type WeaponGridProps = {
     onSkinSelectAction: (weaponId: string, skinId: string, levelId: string, chromaId: string) => void;
+    onRandomFavoriteSelectAction: (weaponId: string, favorites: FavoriteSkin[]) => void;
     onBuddySelectAction: (weaponId: string, charmID: string, charmLevelID: string) => void;
     onSkinResetAction: (weaponId: string) => void;
     currentLoadout: Record<string, LoadoutItemV1>;
     parent: Record<string, LoadoutItemV1> | undefined;
 }
 
-export default function WeaponGrid({ onSkinSelectAction, onBuddySelectAction, onSkinResetAction, currentLoadout, parent }: WeaponGridProps) {
+export default function WeaponGrid({ onSkinSelectAction, onRandomFavoriteSelectAction, onBuddySelectAction, onSkinResetAction, currentLoadout, parent }: WeaponGridProps) {
     const { weapons, ownedLevelIDs, ownedChromaIDs, loading } = useData();
     const [selectedWeapon, setSelectedWeapon] = useState<Weapon | null>(null);
     const [showSkinListModal, setShowSkinListModal] = useState(false);
@@ -94,6 +95,13 @@ export default function WeaponGrid({ onSkinSelectAction, onBuddySelectAction, on
         setShowLevelAndChromaModal(true);
     };
 
+    const handleRandomFavoriteInList = (favorites: FavoriteSkin[]) => {
+        if (selectedWeapon) {
+            onRandomFavoriteSelectAction(selectedWeapon.uuid, favorites);
+        }
+        setShowSkinListModal(false);
+    };
+
     const handleCloseLevelAndChromaModal = () => {
         setShowLevelAndChromaModal(false);
     };
@@ -153,6 +161,8 @@ export default function WeaponGrid({ onSkinSelectAction, onBuddySelectAction, on
                     ownedLevelIDs={ownedLevelIDs}
                     ownedChromaIDs={ownedChromaIDs}
                     onSkinSelect={handleSkinSelectInList}
+                    onRandomFavoriteSelect={handleRandomFavoriteInList}
+                    initialFavorites={currentLoadout[selectedWeapon.uuid]?.favorites}
                     show={showSkinListModal}
                     onClose={handleCloseSkinListModal}
                 />

@@ -16,13 +16,15 @@ import UnsavedChangesModal from '@/components/UnsavedChangesModal';
 import { getPlayerLoadout, getPresets } from '@/services/api';
 import { getSettings, saveSettings } from '@/services/settings';
 import { LocalClientError } from '@/lib/errors';
-import { Preset, LoadoutItemV1, isVariant } from '@/lib/types';
+import { Preset, LoadoutItemV1, FavoriteSkin, isVariant } from '@/lib/types';
 import { useData } from '@/context/DataContext';
 import { usePresets, NamingMode, defaultPreset } from '@/hooks/usePresets';
 import { useLoadout } from '@/hooks/useLoadout';
+import { useUiPreferences } from '@/hooks/useUiPreferences';
 
 export default function Home() {
     const { agents, loading: dataContextLoading, isClientHealthy } = useData();
+    const { preferences, updatePreferences, resetColors } = useUiPreferences();
     const [initialData, setInitialData] = useState<{ presets: Preset[], playerLoadout: Record<string, LoadoutItemV1> }>({ presets: [], playerLoadout: {} });
     const [autoSelectAgent, setAutoSelectAgent] = useState<boolean>();
     const [isLoading, setIsLoading] = useState(true);
@@ -193,7 +195,23 @@ export default function Home() {
     }, [isEditing, canSaveEditing, showPresetNameModal, pendingAction, handleSave]);
 
     const handleSkinSelect = (weaponId: string, skinId: string, levelId: string, chromaId: string) => {
-        handleItemChange(weaponId, { skinId, skinLevelId: levelId, chromaId });
+        // Picking a concrete skin clears any previous "random favorite" state.
+        handleItemChange(weaponId, { skinId, skinLevelId: levelId, chromaId, randomFavorite: false, favorites: undefined });
+    };
+
+    const handleRandomFavoriteSelect = (weaponId: string, favorites: FavoriteSkin[]) => {
+        if (favorites.length === 0) {
+            handleSkinReset(weaponId);
+            return;
+        }
+        const first = favorites[0];
+        handleItemChange(weaponId, {
+            skinId: first.skinId,
+            skinLevelId: first.skinLevelId,
+            chromaId: first.chromaId,
+            randomFavorite: true,
+            favorites,
+        });
     };
 
     const handleBuddySelect = (weaponId: string, charmID: string, charmLevelID: string) => {
@@ -233,6 +251,22 @@ export default function Home() {
         }
     }
 
+    // A "random favorite" item resolves to one of its favorites, chosen at random,
+    // each time the loadout is applied to the game.
+    const resolveItem = (item: LoadoutItemV1): LoadoutItemV1 => {
+        if (item.randomFavorite && item.favorites && item.favorites.length > 0) {
+            const pick = item.favorites[Math.floor(Math.random() * item.favorites.length)];
+            return {
+                skinId: pick.skinId,
+                skinLevelId: pick.skinLevelId,
+                chromaId: pick.chromaId,
+                charmID: item.charmID,
+                charmLevelID: item.charmLevelID,
+            };
+        }
+        return item;
+    };
+
     const buildApplyLoadout = (preset: Preset) => {
         const loadoutToApply = { ...preset.loadout };
         if (preset.parentUuid) {
@@ -244,7 +278,11 @@ export default function Home() {
                 loadoutToApply[gun] = item
             }
         }
-        return loadoutToApply;
+        const resolved: Record<string, LoadoutItemV1> = {};
+        for (const [gun, item] of Object.entries(loadoutToApply)) {
+            resolved[gun] = resolveItem(item);
+        }
+        return resolved;
     }
 
     const getParent = (preset: Preset) => {
@@ -299,6 +337,7 @@ export default function Home() {
                                         />
                                         <div className="flex-grow-1 py-2" style={{ overflowY: 'auto', minWidth: 0 }}>
                                             <WeaponGrid onSkinSelectAction={handleSkinSelect}
+                                                onRandomFavoriteSelectAction={handleRandomFavoriteSelect}
                                                 onBuddySelectAction={handleBuddySelect} currentLoadout={currentLoadout}
                                                 onSkinResetAction={handleSkinReset}
                                                 parent={getParent(editingPreset || selectedPreset!)} />
@@ -309,7 +348,18 @@ export default function Home() {
                         })()}
                     </div>
                     <div className="app-layout-side scrollable-col">
-                        <SettingsCard autoSelectAgent={autoSelectAgent} onAutoSelectAgentChange={setAutoSelectAgent} isLoading={isLoading} />
+                        <SettingsCard
+                            autoSelectAgent={autoSelectAgent}
+                            onAutoSelectAgentChange={setAutoSelectAgent}
+                            compactPresetAgents={preferences.compactPresetAgents}
+                            onCompactPresetAgentsChange={(value) => updatePreferences({ compactPresetAgents: value })}
+                            accentColor={preferences.accentColor}
+                            secondaryColor={preferences.secondaryColor}
+                            onAccentColorChange={(value) => updatePreferences({ accentColor: value })}
+                            onSecondaryColorChange={(value) => updatePreferences({ secondaryColor: value })}
+                            onResetColors={resetColors}
+                            isLoading={isLoading}
+                        />
                         <div className="panel mt-3">
                             <div className="panel-title">
                                 <span>Presets</span>
@@ -319,7 +369,7 @@ export default function Home() {
                                 selectedPreset={selectedPreset} defaultPreset={defaultPreset}
                                 onPresetApply={handlePresetApply} onPresetDelete={handlePresetDelete}
                                 onPresetRename={handleOpenRenameModal} onCreateVariant={(preset) => guardNavigation(() => handleDropdownVariant(preset))}
-                                onCopyPreset={(preset) => guardNavigation(() => handleCopyPreset(preset))} onTogglePreset={handleTogglePreset} agents={agents} />
+                                onCopyPreset={(preset) => guardNavigation(() => handleCopyPreset(preset))} onTogglePreset={handleTogglePreset} agents={agents} compactAgents={preferences.compactPresetAgents} />
                         </div>
                     </div>
                 </div>

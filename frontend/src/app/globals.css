@@ -2,17 +2,26 @@
    Two accents with a semantic split taken from the app's own state machine:
    signal (mint) = assigned / confirmed, pulse (red) = primary / destructive. */
 
+@font-face {
+  font-family: "Minecraftia";
+  src: url("/fonts/minecraftia.ttf") format("truetype");
+  font-display: swap;
+}
+
 :root {
-  --void: #0a0e11;
-  --steel: #141b20;
-  --steel-2: #1b242a;
-  --line: #26323a;
+  --void: #0d151d;
+  --steel: #18242e;
+  --steel-2: #1f2d38;
+  --line: #2a3b48;
   --bone: #ede9e2;
-  --ash: #8494a0;
+  --ash: #8b9ba7;
   --pulse: #ff4655;
   --signal: #4fe3c1;
 
+  --font-pixel: "Minecraftia", ui-monospace, monospace;
+
   --cut: 10px;
+  --radius: 10px;
 
   --background: var(--void);
   --foreground: var(--bone);
@@ -20,12 +29,12 @@
   /* Bootstrap draws most components from these — flattening them to 0
      once here is what gives every card, input, modal and dropdown the
      same hairline, no-radius language as the site. */
-  --bs-border-radius: 0;
-  --bs-border-radius-sm: 0;
-  --bs-border-radius-lg: 0;
-  --bs-border-radius-xl: 0;
-  --bs-border-radius-xxl: 0;
-  --bs-border-radius-pill: 0;
+  --bs-border-radius: var(--radius);
+  --bs-border-radius-sm: 6px;
+  --bs-border-radius-lg: 12px;
+  --bs-border-radius-xl: 14px;
+  --bs-border-radius-xxl: 16px;
+  --bs-border-radius-pill: 50rem;
 }
 
 html,
@@ -40,7 +49,8 @@ body {
   display: flex;
   flex-direction: column;
   color: var(--foreground);
-  background: var(--background);
+  background: radial-gradient(130% 95% at 50% 100%, #223445 0%, #0f1b25 55%, #0a1016 100%);
+  background-attachment: fixed;
   font-family: var(--font-plex-sans), "Segoe UI", sans-serif;
   font-size: 0.92rem;
   -webkit-font-smoothing: antialiased;
@@ -75,7 +85,7 @@ a {
 }
 
 h1, h2, h3, h4, h5, h6 {
-  font-family: var(--font-chakra-petch), "Segoe UI", sans-serif;
+  font-family: var(--font-pixel);
   font-weight: 700;
 }
 
@@ -324,7 +334,7 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .modal-title {
-  font-family: var(--font-chakra-petch), "Segoe UI", sans-serif;
+  font-family: var(--font-pixel);
   font-weight: 700;
   font-size: 0.92rem;
   letter-spacing: 0.08em;
@@ -360,6 +370,7 @@ h1, h2, h3, h4, h5, h6 {
   background: var(--steel);
   border: 1px solid var(--line);
   padding: 1rem;
+  border-radius: var(--radius);
 }
 
 .panel-title {
@@ -367,7 +378,7 @@ h1, h2, h3, h4, h5, h6 {
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  font-family: var(--font-chakra-petch), "Segoe UI", sans-serif;
+  font-family: var(--font-pixel);
   font-weight: 700;
   font-size: 0.78rem;
   letter-spacing: 0.16em;
@@ -376,6 +387,11 @@ h1, h2, h3, h4, h5, h6 {
   padding-bottom: 0.85rem;
   margin-bottom: 0.85rem;
   border-bottom: 1px solid var(--line);
+}
+
+.panel-title > span {
+  display: inline-flex;
+  align-items: center;
 }
 
 .panel-title .dot {
@@ -476,8 +492,9 @@ h1, h2, h3, h4, h5, h6 {
   margin: 0 0 8px;
   text-align: center;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
-  font-size: 1.35rem;
+  letter-spacing: 0.02em;
+  font-family: var(--font-pixel);
+  font-size: 1rem;
   color: var(--bone);
   white-space: nowrap;
   overflow: hidden;
@@ -492,6 +509,7 @@ h1, h2, h3, h4, h5, h6 {
 
 .weapon-card {
   height: var(--weapon-card-h, 140px);
+  overflow: hidden;
 }
 
 .weapon-card > .card-body {

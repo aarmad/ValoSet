@@ -4,7 +4,6 @@ import { useEffect, useState, useCallback } from "react";
 import { getVersion } from "@tauri-apps/api/app";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { check, Update } from '@tauri-apps/plugin-updater';
-import Image from "next/image";
 import UpdateModal from "@/components/UpdateModal";
 import styles from "./TitleBar.module.css";
 
@@ -132,7 +131,7 @@ export default function TitleBar() {
             <div className={styles.bar} data-tauri-drag-region>
                 <div className={styles.brand} data-tauri-drag-region>
                     <a href="https://valovault.app" target="_blank" rel="noopener noreferrer" className={styles.brandLink}>
-                        <Image src="/icon-128.png" alt="" width={16} height={16} className={styles.mark} />
+                        <span className={styles.mark} aria-hidden="true">$</span>
                         <span className={styles.word}>ValoVault</span>
                     </a>
                 </div>

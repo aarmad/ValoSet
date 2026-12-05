@@ -43,6 +43,11 @@ export default function WeaponCard({ weapon, onClick, onEditClick, onBuddyEditCl
         displayName = level.displayName || skin.displayName;
     }
 
+    const isRandom = !!item.randomFavorite && !!(item.favorites && item.favorites.length);
+    if (isRandom) {
+        displayName = `Random Favorite (${item.favorites!.length})`;
+    }
+
     const { ownedBuddies } = useData();
     const buddy = ownedBuddies.find(b => b.levels[0].uuid === item.charmLevelID);
 
@@ -74,12 +79,12 @@ export default function WeaponCard({ weapon, onClick, onEditClick, onBuddyEditCl
             <div className="card-body d-flex flex-column justify-content-center align-items-center p-2 position-relative">
                 {weapon.category !== 'EEquippableCategory::Melee' && (
                     <button
-                        className="btn d-flex justify-content-center align-items-center"
-                        style={{ position: 'absolute', bottom: '0.25rem', left: '0.25rem', zIndex: 1, width: '32px', height: '32px', border: '1px solid var(--bs-border-color)', borderRadius: '0.25rem' }}
+                        className="btn d-flex justify-content-center align-items-center p-0"
+                        style={{ position: 'absolute', bottom: '0.25rem', left: '0.25rem', zIndex: 1, width: '22px', height: '22px', border: '1px solid var(--bs-border-color)', borderRadius: '0.25rem', fontSize: '0.7rem' }}
                         onClick={handleBuddyEditClick}
                         title="Select Buddy">
                         {buddy ? (
-                            <Image src={buddy.levels[0].displayIcon} alt={buddy.displayName} width={32} height={32} style={{ objectFit: 'contain' }} unoptimized />
+                            <Image src={buddy.levels[0].displayIcon} alt={buddy.displayName} width={20} height={20} style={{ objectFit: 'contain' }} unoptimized />
                         ) : (
                             "🔗"
                         )}
@@ -94,11 +99,19 @@ export default function WeaponCard({ weapon, onClick, onEditClick, onBuddyEditCl
                         ⟲
                     </button>
                 }
+                {isRandom && (
+                    <span
+                        className="position-absolute d-inline-flex align-items-center"
+                        style={{ top: '0.25rem', left: '0.25rem', zIndex: 1, fontSize: '0.7rem', color: 'var(--pulse)', gap: '0.15rem' }}
+                        title="A random favorite is chosen each time this loadout is applied">
+                        🎲 <span style={{ fontSize: '0.65rem', letterSpacing: '0.02em' }}>RANDOM</span>
+                    </span>
+                )}
                 <Image src={displayIcon} alt={displayName} className="weapon-card-img" width={320} height={90} style={{ objectFit: 'contain' }} unoptimized />
             </div>
             <div className="card-footer d-flex justify-content-between align-items-center p-1" style={{ gap: '0.5rem' }}>
                 <small className="text-muted text-truncate" style={{ minWidth: 0 }}>{displayName}</small>
-                {canEdit && (
+                {canEdit && !isRandom && (
                     <button className="btn btn-sm btn-secondary py-0" onClick={handleEditClick}>
                         Edit
                     </button>
