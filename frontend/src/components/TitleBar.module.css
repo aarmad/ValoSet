@@ -27,11 +27,16 @@
 }
 
 .mark {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
     font-family: var(--font-pixel);
-    font-size: 1rem;
+    font-size: 18px;
     line-height: 1;
-    color: var(--pulse);
-    display: block;
+    /* Fixed brand red: the logo must NOT follow the accent colour. */
+    color: #ff4655;
 }
 
 .word {
@@ -51,7 +56,7 @@
 }
 
 .version {
-    font-family: var(--font-plex-mono), ui-monospace, monospace;
+    font-family: var(--font-pixel);
     font-size: 0.68rem;
     color: var(--ash);
     letter-spacing: 0.02em;
@@ -64,7 +69,7 @@
     border: 1px solid rgba(79, 227, 193, 0.4);
     background: rgba(79, 227, 193, 0.08);
     color: var(--signal);
-    font-family: var(--font-plex-mono), ui-monospace, monospace;
+    font-family: var(--font-pixel);
     font-size: 0.64rem;
     letter-spacing: 0.1em;
     text-transform: uppercase;

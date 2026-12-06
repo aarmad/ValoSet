@@ -2,6 +2,7 @@ import Image from 'next/image';
 import { useState, useMemo, useEffect } from 'react';
 import { Weapon, Skin, FavoriteSkin } from '@/lib/types';
 import { useData } from '@/context/DataContext';
+import { IconDice, IconCheck } from '@/components/icons';
 
 
 type SkinListProps = {
@@ -133,11 +134,11 @@ export default function SkinList({ weapon, ownedLevelIDs, ownedChromaIDs, onSkin
                                     />
                                     <button
                                         type="button"
-                                        className={`btn btn-sm flex-shrink-0 ${randomMode ? 'btn-primary' : 'btn-outline-secondary'}`}
+                                        className={`btn btn-sm flex-shrink-0 d-inline-flex align-items-center gap-1 ${randomMode ? 'btn-primary' : 'btn-outline-secondary'}`}
                                         onClick={() => setRandomMode(v => !v)}
                                         title="Pick several skins; one is chosen at random each time the loadout is applied."
                                     >
-                                        🎲 Random Favorite
+                                        <IconDice size={13} /> Random Favorite
                                     </button>
                                 </div>
                                 {randomMode && (
@@ -178,7 +179,7 @@ export default function SkinList({ weapon, ownedLevelIDs, ownedChromaIDs, onSkin
                                                                         border: '1px solid rgba(255,255,255,0.4)',
                                                                     }}
                                                                 >
-                                                                    {isSelected ? '✓' : ''}
+                                                                    {isSelected ? <IconCheck size={12} /> : null}
                                                                 </span>
                                                             )}
                                                             <Image src={skin.chromas[0].fullRender || skin.displayIcon} alt={skin.displayName} className="card-img-top" width={100} height={100} style={{ objectFit: 'contain' }} />

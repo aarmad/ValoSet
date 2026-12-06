@@ -5,6 +5,7 @@ import { getVersion } from "@tauri-apps/api/app";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { check, Update } from '@tauri-apps/plugin-updater';
 import UpdateModal from "@/components/UpdateModal";
+import { IconGear } from "@/components/icons";
 import styles from "./TitleBar.module.css";
 
 function MinimizeIcon() {
@@ -41,7 +42,11 @@ function CloseIcon() {
     );
 }
 
-export default function TitleBar() {
+type TitleBarProps = {
+    onOpenSettings?: () => void;
+};
+
+export default function TitleBar({ onOpenSettings }: TitleBarProps) {
     const [appVersion, setAppVersion] = useState('');
     const [isOutdated, setIsOutdated] = useState(false);
     const [newVersion, setNewVersion] = useState('');
@@ -131,7 +136,7 @@ export default function TitleBar() {
             <div className={styles.bar} data-tauri-drag-region>
                 <div className={styles.brand} data-tauri-drag-region>
                     <a href="https://valovault.app" target="_blank" rel="noopener noreferrer" className={styles.brandLink}>
-                        <span className={styles.mark} aria-hidden="true">$</span>
+                        <span className={styles.mark} title="ValoVault" aria-hidden="true">$</span>
                         <span className={styles.word}>ValoVault</span>
                     </a>
                 </div>
@@ -151,6 +156,11 @@ export default function TitleBar() {
                 <div className={styles.spacer} data-tauri-drag-region />
 
                 <div className={styles.controls}>
+                    {onOpenSettings && (
+                        <button type="button" className={styles.winBtn} onClick={onOpenSettings} aria-label="Settings" title="Settings">
+                            <IconGear size={15} style={{ width: 15, height: 15 }} />
+                        </button>
+                    )}
                     <button type="button" className={styles.winBtn} onClick={handleMinimize} aria-label="Minimize">
                         <MinimizeIcon />
                     </button>

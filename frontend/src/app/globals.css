@@ -51,7 +51,7 @@ body {
   color: var(--foreground);
   background: radial-gradient(130% 95% at 50% 100%, #223445 0%, #0f1b25 55%, #0a1016 100%);
   background-attachment: fixed;
-  font-family: var(--font-plex-sans), "Segoe UI", sans-serif;
+  font-family: var(--font-pixel);
   font-size: 0.92rem;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -80,7 +80,7 @@ a {
 }
 
 :focus-visible {
-  outline: 2px solid var(--signal);
+  outline: 2px solid var(--pulse);
   outline-offset: 2px;
 }
 
@@ -137,8 +137,8 @@ h1, h2, h3, h4, h5, h6 {
   --bs-secondary-bg-subtle: var(--steel-2);
   --bs-secondary-border-subtle: var(--line);
   --bs-secondary-text-emphasis: var(--bone);
-  --bs-link-color: var(--signal);
-  --bs-link-color-rgb: 79, 227, 193;
+  --bs-link-color: var(--pulse);
+  --bs-link-color-rgb: var(--bs-primary-rgb);
   --bs-link-hover-color: var(--bone);
   --bs-link-hover-color-rgb: 237, 233, 226;
 
@@ -157,7 +157,7 @@ h1, h2, h3, h4, h5, h6 {
 /* ---------- Buttons: two accents, ghost for everything else ---------- */
 
 .btn {
-  font-family: var(--font-plex-mono), ui-monospace, monospace;
+  font-family: var(--font-pixel);
   font-weight: 500;
   font-size: 0.76rem;
   letter-spacing: 0.06em;
@@ -280,7 +280,7 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .list-group-item.active {
-  border-left: 3px solid var(--signal);
+  border-left: 3px solid var(--pulse);
 }
 
 .dropdown-menu {
@@ -290,13 +290,13 @@ h1, h2, h3, h4, h5, h6 {
   --bs-dropdown-link-hover-color: var(--bone);
   --bs-dropdown-link-active-bg: var(--steel-2);
   --bs-dropdown-link-active-color: var(--signal);
-  font: 500 0.78rem/1 var(--font-plex-mono), ui-monospace, monospace;
+  font: 500 0.78rem/1 var(--font-pixel);
   letter-spacing: 0.03em;
 }
 
 .form-control:focus {
-  border-color: var(--signal);
-  box-shadow: 0 0 0 0.2rem rgba(79, 227, 193, 0.15);
+  border-color: var(--pulse);
+  box-shadow: 0 0 0 0.2rem rgba(var(--bs-primary-rgb), 0.15);
 }
 
 .form-check-input {
@@ -305,13 +305,13 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .form-check-input:checked {
-  background-color: var(--signal);
-  border-color: var(--signal);
+  background-color: var(--pulse);
+  border-color: var(--pulse);
 }
 
 .form-check-input:focus {
-  border-color: var(--signal);
-  box-shadow: 0 0 0 0.2rem rgba(79, 227, 193, 0.2);
+  border-color: var(--pulse);
+  box-shadow: 0 0 0 0.2rem rgba(var(--bs-primary-rgb), 0.2);
 }
 
 .form-switch .form-check-input {
@@ -361,7 +361,7 @@ h1, h2, h3, h4, h5, h6 {
   --bs-toast-header-bg: var(--steel-2);
   --bs-toast-header-color: var(--signal);
   border-left: 3px solid var(--signal);
-  font-family: var(--font-plex-sans);
+  font-family: var(--font-pixel);
 }
 
 /* ---------- App-specific primitives ---------- */
@@ -384,6 +384,7 @@ h1, h2, h3, h4, h5, h6 {
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--bone);
+  line-height: 1;
   padding-bottom: 0.85rem;
   margin-bottom: 0.85rem;
   border-bottom: 1px solid var(--line);
@@ -392,6 +393,7 @@ h1, h2, h3, h4, h5, h6 {
 .panel-title > span {
   display: inline-flex;
   align-items: center;
+  line-height: 1;
 }
 
 .panel-title .dot {
@@ -399,13 +401,13 @@ h1, h2, h3, h4, h5, h6 {
   height: 6px;
   flex: none;
   border-radius: 50%;
-  background: var(--signal);
+  background: var(--pulse);
   display: inline-block;
   margin-right: 0.6em;
 }
 
 .panel-title small {
-  font-family: var(--font-plex-mono), ui-monospace, monospace;
+  font-family: var(--font-pixel);
   font-weight: 400;
   font-size: 0.72rem;
   letter-spacing: 0.04em;
@@ -414,7 +416,7 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .section-label {
-  font-family: var(--font-plex-mono), ui-monospace, monospace;
+  font-family: var(--font-pixel);
   font-size: 0.68rem;
   font-weight: 500;
   letter-spacing: 0.14em;
@@ -440,7 +442,7 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .loading-status {
-  font-family: var(--font-plex-mono), ui-monospace, monospace;
+  font-family: var(--font-pixel);
   font-size: 0.78rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;

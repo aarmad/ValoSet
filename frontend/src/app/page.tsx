@@ -1,7 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from 'react';
-import { getCurrentWindow } from '@tauri-apps/api/window';
+import { useState, useEffect, useCallback } from 'react';
 import TitleBar from '@/components/TitleBar';
 import WeaponGrid from '@/features/gun-skins/WeaponGrid';
 import PresetList from '@/features/presets/PresetList';
@@ -10,7 +9,7 @@ import Footer from '@/components/Footer';
 import PresetNameModal from '@/components/PresetNameModal';
 import ErrorModal from '@/components/ErrorModal';
 import Toast from '@/components/Toast';
-import SettingsCard from '@/components/SettingsCard';
+import SettingsModal from '@/components/SettingsModal';
 import ConfirmationModal from '@/components/ConfirmationModal';
 import UnsavedChangesModal from '@/components/UnsavedChangesModal';
 import { getPlayerLoadout, getPresets } from '@/services/api';
@@ -27,6 +26,7 @@ export default function Home() {
     const { preferences, updatePreferences, resetColors } = useUiPreferences();
     const [initialData, setInitialData] = useState<{ presets: Preset[], playerLoadout: Record<string, LoadoutItemV1> }>({ presets: [], playerLoadout: {} });
     const [autoSelectAgent, setAutoSelectAgent] = useState<boolean>();
+    const [showSettings, setShowSettings] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
     const [loadingMessage, setLoadingMessage] = useState('Loading application data...');
     const [error, setError] = useState<Error | null>(null);
@@ -129,10 +129,6 @@ export default function Home() {
     // Actions that would leave the current edit go through guardNavigation. If
     // there are unsaved changes, the action is parked until the user decides.
     const [pendingAction, setPendingAction] = useState<(() => void) | null>(null);
-    const hasUnsavedChangesRef = useRef(hasUnsavedChanges);
-    useEffect(() => {
-        hasUnsavedChangesRef.current = hasUnsavedChanges;
-    }, [hasUnsavedChanges]);
 
     const canSaveEditing = !!editingPreset && editingPreset.uuid !== defaultPreset.uuid;
 
@@ -159,26 +155,6 @@ export default function Home() {
         await handleSave();
         action?.();
     };
-
-    // Intercept closing the window (title bar button, Alt+F4) while there are
-    // unsaved changes.
-    useEffect(() => {
-        const win = getCurrentWindow();
-        let unlisten: (() => void) | undefined;
-        let disposed = false;
-        win.onCloseRequested((event) => {
-            if (hasUnsavedChangesRef.current) {
-                event.preventDefault();
-                setPendingAction(() => () => { win.destroy(); });
-            }
-        }).then((fn) => {
-            if (disposed) fn(); else unlisten = fn;
-        });
-        return () => {
-            disposed = true;
-            unlisten?.();
-        };
-    }, []);
 
     // Ctrl+S saves the preset being edited.
     useEffect(() => {
@@ -305,8 +281,8 @@ export default function Home() {
 
     return (
         <>
-            <TitleBar />
-            <main className="container-fluid mt-4 pb-5 h-100">
+            <TitleBar onOpenSettings={() => setShowSettings(true)} />
+            <main className="container-fluid pt-4 pb-4">
                 <div className="app-layout">
                     <div className="app-layout-main mb-3 scrollable-col">
                         {(() => {
@@ -348,19 +324,7 @@ export default function Home() {
                         })()}
                     </div>
                     <div className="app-layout-side scrollable-col">
-                        <SettingsCard
-                            autoSelectAgent={autoSelectAgent}
-                            onAutoSelectAgentChange={setAutoSelectAgent}
-                            compactPresetAgents={preferences.compactPresetAgents}
-                            onCompactPresetAgentsChange={(value) => updatePreferences({ compactPresetAgents: value })}
-                            accentColor={preferences.accentColor}
-                            secondaryColor={preferences.secondaryColor}
-                            onAccentColorChange={(value) => updatePreferences({ accentColor: value })}
-                            onSecondaryColorChange={(value) => updatePreferences({ secondaryColor: value })}
-                            onResetColors={resetColors}
-                            isLoading={isLoading}
-                        />
-                        <div className="panel mt-3">
+                        <div className="panel">
                             <div className="panel-title">
                                 <span>Presets</span>
                                 <button className="btn btn-primary btn-sm" onClick={() => guardNavigation(() => handleOpenPresetNameModal(NamingMode.New))}>+ New</button>
@@ -402,6 +366,20 @@ export default function Home() {
                 onSave={handleUnsavedSave}
                 onDiscard={handleUnsavedDiscard}
                 onKeepEditing={handleUnsavedKeepEditing}
+            />
+            <SettingsModal
+                show={showSettings}
+                onClose={() => setShowSettings(false)}
+                autoSelectAgent={autoSelectAgent}
+                onAutoSelectAgentChange={setAutoSelectAgent}
+                compactPresetAgents={preferences.compactPresetAgents}
+                onCompactPresetAgentsChange={(value) => updatePreferences({ compactPresetAgents: value })}
+                accentColor={preferences.accentColor}
+                secondaryColor={preferences.secondaryColor}
+                onAccentColorChange={(value) => updatePreferences({ accentColor: value })}
+                onSecondaryColorChange={(value) => updatePreferences({ secondaryColor: value })}
+                onResetColors={resetColors}
+                isLoading={isLoading}
             />
         </>
     );

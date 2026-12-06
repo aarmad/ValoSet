@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import { useData } from '@/context/DataContext';
 import { LoadoutItemV1, Weapon } from '@/lib/types';
+import { IconLink, IconReset, IconDice } from '@/components/icons';
 
 
 type WeaponCardProps = {
@@ -73,7 +74,7 @@ export default function WeaponCard({ weapon, onClick, onEditClick, onBuddyEditCl
             style={{
                 cursor: 'pointer',
                 opacity: selectedItem ? 1 : 0.55,
-                borderColor: selectedItem ? 'var(--signal)' : undefined,
+                borderColor: selectedItem ? 'var(--pulse)' : undefined,
             }}
             title={displayName}>
             <div className="card-body d-flex flex-column justify-content-center align-items-center p-2 position-relative">
@@ -86,7 +87,7 @@ export default function WeaponCard({ weapon, onClick, onEditClick, onBuddyEditCl
                         {buddy ? (
                             <Image src={buddy.levels[0].displayIcon} alt={buddy.displayName} width={20} height={20} style={{ objectFit: 'contain' }} unoptimized />
                         ) : (
-                            "🔗"
+                            <IconLink size={13} />
                         )}
                     </button>
                 )}
@@ -96,7 +97,7 @@ export default function WeaponCard({ weapon, onClick, onEditClick, onBuddyEditCl
                         style={{ position: 'absolute', top: '0.25rem', right: '0.25rem', zIndex: 1, width: '32px', height: '32px', border: '1px solid var(--bs-border-color)', borderRadius: '0.25rem' }}
                         onClick={handleResetSkinClick}
                         title="Reset">
-                        ⟲
+                        <IconReset size={14} />
                     </button>
                 }
                 {isRandom && (
@@ -104,7 +105,7 @@ export default function WeaponCard({ weapon, onClick, onEditClick, onBuddyEditCl
                         className="position-absolute d-inline-flex align-items-center"
                         style={{ top: '0.25rem', left: '0.25rem', zIndex: 1, fontSize: '0.7rem', color: 'var(--pulse)', gap: '0.15rem' }}
                         title="A random favorite is chosen each time this loadout is applied">
-                        🎲 <span style={{ fontSize: '0.65rem', letterSpacing: '0.02em' }}>RANDOM</span>
+                        <IconDice size={11} /> <span style={{ fontSize: '0.65rem', letterSpacing: '0.02em' }}>RANDOM</span>
                     </span>
                 )}
                 <Image src={displayIcon} alt={displayName} className="weapon-card-img" width={320} height={90} style={{ objectFit: 'contain' }} unoptimized />

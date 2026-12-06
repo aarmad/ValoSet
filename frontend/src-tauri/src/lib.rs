@@ -103,6 +103,23 @@ pub fn run() {
             }
         }
 
+        // Clicking the window's X (close) hides the app to the tray instead of
+        // quitting. The app keeps running in the background (tray + backend);
+        // the user quits explicitly via the tray's "Quit" item.
+        if let RunEvent::WindowEvent {
+            label,
+            event: WindowEvent::CloseRequested { api, .. },
+            ..
+        } = &event
+        {
+            if label == "main" {
+                api.prevent_close();
+                if let Some(window) = app_handle.get_webview_window("main") {
+                    let _ = window.hide();
+                }
+            }
+        }
+
         if let RunEvent::WindowEvent {
             event: WindowEvent::Resized(_),
             ..

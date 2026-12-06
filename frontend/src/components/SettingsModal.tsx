@@ -1,0 +1,109 @@
+"use client";
+
+const ACCENT_PRESETS = ['#ff4655', '#f5a623', '#a855f7', '#3b82f6', '#22c55e', '#ec4899'];
+
+type SettingsModalProps = {
+    show: boolean;
+    onClose: () => void;
+    autoSelectAgent?: boolean;
+    onAutoSelectAgentChange: (value: boolean) => void;
+    compactPresetAgents: boolean;
+    onCompactPresetAgentsChange: (value: boolean) => void;
+    accentColor: string;
+    secondaryColor: string;
+    onAccentColorChange: (value: string) => void;
+    onSecondaryColorChange: (value: string) => void;
+    onResetColors: () => void;
+    isLoading: boolean;
+};
+
+export default function SettingsModal({
+    show,
+    onClose,
+    autoSelectAgent,
+    onAutoSelectAgentChange,
+    compactPresetAgents,
+    onCompactPresetAgentsChange,
+    accentColor,
+    secondaryColor,
+    onAccentColorChange,
+    onSecondaryColorChange,
+    onResetColors,
+    isLoading,
+}: SettingsModalProps) {
+    if (!show) return null;
+
+    const handleBackdropClick = (e: React.MouseEvent<HTMLDivElement>) => {
+        if (e.target === e.currentTarget) onClose();
+    };
+
+    return (
+        <div className="modal modal-accent-pulse" style={{ display: 'block', backgroundColor: 'rgba(10,14,17,0.75)', backdropFilter: 'blur(6px)' }} onClick={handleBackdropClick}>
+            <div className="modal-dialog modal-dialog-centered">
+                <div className="modal-content">
+                    <div className="modal-header">
+                        <h5 className="modal-title">Settings</h5>
+                        <button type="button" className="btn-close" onClick={onClose}></button>
+                    </div>
+                    <div className="modal-body">
+                        <p className="section-label">Behaviour</p>
+                        <div className="form-check form-switch mb-2">
+                            <input className="form-check-input" type="checkbox" role="switch" id="autoSelectAgentSwitch" checked={autoSelectAgent || false} onChange={(e) => onAutoSelectAgentChange(e.target.checked)} disabled={isLoading} />
+                            <label className="form-check-label" htmlFor="autoSelectAgentSwitch">Auto-select agent-specific loadout</label>
+                        </div>
+                        <div className="form-check form-switch mb-4">
+                            <input className="form-check-input" type="checkbox" role="switch" id="compactPresetAgentsSwitch" checked={compactPresetAgents} onChange={(e) => onCompactPresetAgentsChange(e.target.checked)} />
+                            <label className="form-check-label" htmlFor="compactPresetAgentsSwitch">Compact preset agents (show +N)</label>
+                        </div>
+
+                        <div className="mb-2 d-flex justify-content-between align-items-center">
+                            <p className="section-label mb-0">Primary accent</p>
+                            <button type="button" className="btn btn-outline-secondary btn-sm py-0" onClick={onResetColors}>Reset</button>
+                        </div>
+                        <div className="d-flex align-items-center gap-2 flex-wrap mb-4">
+                            {ACCENT_PRESETS.map((color) => (
+                                <button
+                                    key={color}
+                                    type="button"
+                                    aria-label={`Accent ${color}`}
+                                    onClick={() => onAccentColorChange(color)}
+                                    style={{
+                                        width: 26,
+                                        height: 26,
+                                        borderRadius: 6,
+                                        background: color,
+                                        border: accentColor.toLowerCase() === color.toLowerCase() ? '2px solid var(--bone)' : '2px solid transparent',
+                                        cursor: 'pointer',
+                                        padding: 0,
+                                    }}
+                                />
+                            ))}
+                            <input
+                                type="color"
+                                aria-label="Custom accent colour"
+                                value={accentColor}
+                                onChange={(e) => onAccentColorChange(e.target.value)}
+                                style={{ width: 30, height: 30, padding: 0, border: 'none', background: 'transparent', cursor: 'pointer' }}
+                            />
+                        </div>
+
+                        <p className="section-label">Secondary accent</p>
+                        <div className="d-flex align-items-center gap-2">
+                            <input
+                                type="color"
+                                aria-label="Secondary colour"
+                                value={secondaryColor}
+                                onChange={(e) => onSecondaryColorChange(e.target.value)}
+                                style={{ width: 30, height: 30, padding: 0, border: 'none', background: 'transparent', cursor: 'pointer' }}
+                            />
+                            <span className="section-label mb-0" style={{ letterSpacing: '0.04em' }}>Used for confirm / assigned states</span>
+                        </div>
+                    </div>
+                    <div className="modal-footer">
+                        <button type="button" className="btn btn-primary btn-sm" onClick={onClose}>Done</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+}
