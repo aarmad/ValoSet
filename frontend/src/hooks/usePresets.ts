@@ -319,6 +319,49 @@ export function usePresets(initialPresets: Preset[], initialPlayerLoadout: Recor
         return presets.find(p => p.uuid == preset.parentUuid)
     }
 
+    // Merge imported sets into the current ones (non-destructive): existing sets
+    // are kept, and an imported set with the same uuid replaces its match
+    // (so re-importing your own backup is idempotent). Returns how many were added.
+    const importPresets = async (incoming: unknown): Promise<number> => {
+        if (!Array.isArray(incoming)) {
+            throw new Error('Invalid file: expected a list of sets.');
+        }
+
+        const byUuid = new Map<string, Preset>();
+        for (const p of presets) {
+            if (p.uuid !== DEFAULT_PRESET_ID) byUuid.set(p.uuid, p);
+        }
+
+        let added = 0;
+        for (const raw of incoming) {
+            if (!raw || typeof raw !== 'object') continue;
+            const p = raw as Partial<Preset>;
+            if (!p.uuid || typeof p.uuid !== 'string' || p.uuid === DEFAULT_PRESET_ID) continue;
+            if (typeof p.name !== 'string' || typeof p.loadout !== 'object' || p.loadout === null) continue;
+            if (!byUuid.has(p.uuid)) added++;
+            byUuid.set(p.uuid, {
+                uuid: p.uuid,
+                name: p.name,
+                loadout: p.loadout as Preset['loadout'],
+                agents: Array.isArray(p.agents) ? p.agents : [],
+                ...(p.parentUuid ? { parentUuid: p.parentUuid } : {}),
+                ...(p.disabled ? { disabled: true } : {}),
+            });
+        }
+
+        if (byUuid.size === 0 && incoming.length > 0) {
+            throw new Error('No valid sets found in the file.');
+        }
+
+        const merged = [...byUuid.values()];
+        setPresets(merged);
+        await savePresets(merged);
+        return added;
+    };
+
+    // The sets worth backing up (everything except the live "Current Loadout").
+    const exportablePresets = presets.filter(p => p.uuid !== DEFAULT_PRESET_ID);
+
     return {
         presets,
         selectedPreset,
@@ -349,6 +392,8 @@ export function usePresets(initialPresets: Preset[], initialPlayerLoadout: Recor
         handleTogglePreset,
         handleAgentAssignment,
         handleItemChange,
+        importPresets,
+        exportablePresets,
         defaultPreset,
         NamingMode
     };

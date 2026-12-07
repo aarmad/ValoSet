@@ -1,5 +1,7 @@
 "use client";
 
+import { useRef } from "react";
+
 const ACCENT_PRESETS = ['#ff4655', '#f5a623', '#a855f7', '#3b82f6', '#22c55e', '#ec4899'];
 
 type SettingsModalProps = {
@@ -14,6 +16,9 @@ type SettingsModalProps = {
     onAccentColorChange: (value: string) => void;
     onSecondaryColorChange: (value: string) => void;
     onResetColors: () => void;
+    onExportSets: () => void;
+    onImportSets: (file: File) => void;
+    setCount: number;
     isLoading: boolean;
 };
 
@@ -29,12 +34,23 @@ export default function SettingsModal({
     onAccentColorChange,
     onSecondaryColorChange,
     onResetColors,
+    onExportSets,
+    onImportSets,
+    setCount,
     isLoading,
 }: SettingsModalProps) {
+    const fileInputRef = useRef<HTMLInputElement>(null);
+
     if (!show) return null;
 
     const handleBackdropClick = (e: React.MouseEvent<HTMLDivElement>) => {
         if (e.target === e.currentTarget) onClose();
+    };
+
+    const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (file) onImportSets(file);
+        e.target.value = '';
     };
 
     return (
@@ -98,6 +114,30 @@ export default function SettingsModal({
                             />
                             <span className="section-label mb-0" style={{ letterSpacing: '0.04em' }}>Used for confirm / assigned states</span>
                         </div>
+
+                        <hr className="my-4" style={{ borderColor: 'var(--line)' }} />
+
+                        <p className="section-label">Sets backup</p>
+                        <div className="d-flex align-items-center gap-2 flex-wrap">
+                            <button type="button" className="btn btn-secondary btn-sm" onClick={onExportSets} disabled={isLoading}>
+                                Export sets
+                            </button>
+                            <button type="button" className="btn btn-secondary btn-sm" onClick={() => fileInputRef.current?.click()} disabled={isLoading}>
+                                Import sets
+                            </button>
+                            <input
+                                ref={fileInputRef}
+                                type="file"
+                                accept="application/json,.json"
+                                onChange={handleFileChange}
+                                style={{ display: 'none' }}
+                            />
+                        </div>
+                        <p className="section-label mb-0 mt-2" style={{ letterSpacing: '0.04em', textTransform: 'none' }}>
+                            {setCount > 0
+                                ? `${setCount} set${setCount === 1 ? '' : 's'} saved. Export downloads a JSON backup; import merges a backup back in.`
+                                : 'Export downloads a JSON backup of your sets; import merges a backup back in.'}
+                        </p>
                     </div>
                     <div className="modal-footer">
                         <button type="button" className="btn btn-primary btn-sm" onClick={onClose}>Done</button>

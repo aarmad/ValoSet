@@ -28,6 +28,11 @@ export function useLoadout() {
         }
     };
 
+    const showToastMessage = (message: string) => {
+        setToastMessage(message);
+        setShowToast(true);
+    };
+
     const handleCloseErrorModal = () => {
         setShowErrorModal(false);
     };
@@ -44,6 +49,7 @@ export function useLoadout() {
         handleApplyLoadout,
         handleCloseErrorModal,
         handleCloseToast,
+        showToastMessage,
         setShowErrorModal,
         setErrorMessage
     };

@@ -106,6 +106,7 @@ export const LAYOUT = {
     minCardHeight: 64,
     maxCardHeight: 170,
     maxCardAspect: 0.6, // card height relative to column width
+    bottomSafety: 10, // px kept free below the tallest column
 };
 
 export type WeaponLayout = {
@@ -132,13 +133,16 @@ function fitCardHeight(columns: WeaponGroup[][], height: number): number {
  * container scrolls) when the box is too small.
  */
 export function computeLayout(groups: WeaponGroup[], width: number, height: number): WeaponLayout {
+    // Leave a little breathing room at the bottom so the tallest column never
+    // spills past the grid's box (which would make e.g. the Melee card overflow).
+    const usableHeight = height - LAYOUT.bottomSafety;
     let best: WeaponLayout = { columns: packColumns(groups, 1), cardHeight: -Infinity };
     for (let count = 1; count <= LAYOUT.maxColumns; count++) {
         const columnWidth = (width - (count - 1) * LAYOUT.columnGap) / count;
         if (count > 1 && columnWidth < LAYOUT.minColumnWidth) break;
         const columns = packColumns(groups, count);
         const cardHeight = Math.min(
-            fitCardHeight(columns, height),
+            fitCardHeight(columns, usableHeight),
             columnWidth * LAYOUT.maxCardAspect,
             LAYOUT.maxCardHeight,
         );

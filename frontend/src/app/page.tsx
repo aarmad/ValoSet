@@ -44,6 +44,7 @@ export default function Home() {
         showToast,
         toastMessage,
         handleCloseToast,
+        showToastMessage,
         setShowErrorModal,
         setErrorMessage
     } = useLoadout();
@@ -78,6 +79,8 @@ export default function Home() {
         handleTogglePreset,
         handleAgentAssignment,
         handleItemChange,
+        importPresets,
+        exportablePresets,
     } = usePresets(initialData.presets, initialData.playerLoadout, (err) => {
         if (err instanceof LocalClientError) {
             setErrorMessage(err.message);
@@ -154,6 +157,44 @@ export default function Home() {
         setPendingAction(null);
         await handleSave();
         action?.();
+    };
+
+    // Download all saved sets as a JSON backup file.
+    const handleExportSets = () => {
+        if (exportablePresets.length === 0) {
+            showToastMessage('No sets to export yet.');
+            return;
+        }
+        try {
+            const json = JSON.stringify(exportablePresets, null, 2);
+            const blob = new Blob([json], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const stamp = new Date().toISOString().slice(0, 10);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `valovault-sets-${stamp}.json`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            showToastMessage(`Exported ${exportablePresets.length} set${exportablePresets.length === 1 ? '' : 's'}.`);
+        } catch (err) {
+            setErrorMessage(err instanceof Error ? err.message : 'Failed to export sets.');
+            setShowErrorModal(true);
+        }
+    };
+
+    // Load sets from a JSON backup file and merge them into the current ones.
+    const handleImportSets = async (file: File) => {
+        try {
+            const text = await file.text();
+            const parsed = JSON.parse(text);
+            const added = await importPresets(parsed);
+            showToastMessage(added > 0 ? `Imported ${added} new set${added === 1 ? '' : 's'}.` : 'Sets up to date — nothing new to import.');
+        } catch (err) {
+            setErrorMessage(err instanceof Error ? err.message : 'Failed to import sets. Make sure it is a valid ValoVault export.');
+            setShowErrorModal(true);
+        }
     };
 
     // Ctrl+S saves the preset being edited.
@@ -379,6 +420,9 @@ export default function Home() {
                 onAccentColorChange={(value) => updatePreferences({ accentColor: value })}
                 onSecondaryColorChange={(value) => updatePreferences({ secondaryColor: value })}
                 onResetColors={resetColors}
+                onExportSets={handleExportSets}
+                onImportSets={handleImportSets}
+                setCount={exportablePresets.length}
                 isLoading={isLoading}
             />
         </>
