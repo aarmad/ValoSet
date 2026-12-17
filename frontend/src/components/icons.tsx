@@ -79,3 +79,24 @@ export function IconGear({ size = 16, className, style, title }: IconProps) {
         </svg>
     );
 }
+
+/** Crosshair / aim target (ValoAim launcher). */
+export function IconTarget({ size = 16, className, style, title }: IconProps) {
+    return (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={className} style={style} role={title ? 'img' : undefined} aria-hidden={title ? undefined : true} aria-label={title}>
+            <circle cx="12" cy="12" r="7" stroke="currentColor" strokeWidth="2" />
+            <path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            <circle cx="12" cy="12" r="1.6" fill="currentColor" />
+        </svg>
+    );
+}
+
+/** Side panel toggle (show / hide the presets column). */
+export function IconSidebar({ size = 16, className, style, title }: IconProps) {
+    return (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={className} style={style} role={title ? 'img' : undefined} aria-hidden={title ? undefined : true} aria-label={title}>
+            <rect x="3" y="4.5" width="18" height="15" rx="2" stroke="currentColor" strokeWidth="2" />
+            <line x1="15" y1="4.5" x2="15" y2="19.5" stroke="currentColor" strokeWidth="2" />
+        </svg>
+    );
+}

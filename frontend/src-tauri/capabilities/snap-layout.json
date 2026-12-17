@@ -1,0 +1,13 @@
+{
+  "identifier": "snap-layout-capability",
+  "description": "Windows 11 Snap Layouts overlay on the custom maximize button",
+  "platforms": [
+    "windows"
+  ],
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "snap-layout:default"
+  ]
+}

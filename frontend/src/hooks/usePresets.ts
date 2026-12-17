@@ -319,6 +319,30 @@ export function usePresets(initialPresets: Preset[], initialPlayerLoadout: Recor
         return presets.find(p => p.uuid == preset.parentUuid)
     }
 
+    // Reorder the top-level presets to match `orderedTopUuids`. The stored array
+    // order is what the list renders by, so we rebuild it: each top-level preset in
+    // the new order, immediately followed by its children (variants), then anything
+    // left over. The new order is persisted so it survives restarts.
+    const handleReorder = async (orderedTopUuids: string[]) => {
+        const byUuid = new Map(presets.map(p => [p.uuid, p]));
+        const result: Preset[] = [];
+        const pushed = new Set<string>();
+        for (const uuid of orderedTopUuids) {
+            const p = byUuid.get(uuid);
+            if (!p || pushed.has(uuid)) continue;
+            result.push(p); pushed.add(uuid);
+            for (const c of presets) {
+                if (c.parentUuid === uuid && !pushed.has(c.uuid)) { result.push(c); pushed.add(c.uuid); }
+            }
+        }
+        // Keep any presets the new order didn't mention (orphan variants, etc.).
+        for (const p of presets) if (!pushed.has(p.uuid)) result.push(p);
+
+        if (result.length !== presets.length) return; // safety: never drop presets
+        setPresets(result);
+        await savePresets(result);
+    }
+
     // Merge imported sets into the current ones (non-destructive): existing sets
     // are kept, and an imported set with the same uuid replaces its match
     // (so re-importing your own backup is idempotent). Returns how many were added.
@@ -359,6 +383,37 @@ export function usePresets(initialPresets: Preset[], initialPlayerLoadout: Recor
         return added;
     };
 
+    // Strip the gun buddy (charm) from every weapon in the active loadout in one
+    // pass. Done as a single state update (a handleItemChange loop would read a
+    // stale closure each iteration). Returns how many buddies were removed.
+    const removeAllBuddies = (): number => {
+        const target = editingPreset || selectedPreset;
+        if (!target) return 0;
+        const src = target.loadout;
+        let removed = 0;
+        const newLoadout: Record<string, LoadoutItemV1> = {};
+        for (const [gun, item] of Object.entries(src)) {
+            if (item.charmID) {
+                newLoadout[gun] = { ...item, charmID: '', charmLevelID: '' };
+                removed++;
+            } else {
+                newLoadout[gun] = item;
+            }
+        }
+        if (removed === 0) return 0;
+
+        if (editingPreset) {
+            setEditingPreset({ ...editingPreset, loadout: newLoadout });
+        } else {
+            setIsEditing(true);
+            setOriginalPreset(selectedPreset);
+            setEditingPreset({ ...selectedPreset!, loadout: newLoadout });
+            setSelectedPreset(null);
+        }
+        setCurrentLoadout(newLoadout);
+        return removed;
+    };
+
     // The sets worth backing up (everything except the live "Current Loadout").
     const exportablePresets = presets.filter(p => p.uuid !== DEFAULT_PRESET_ID);
 
@@ -390,8 +445,10 @@ export function usePresets(initialPresets: Preset[], initialPlayerLoadout: Recor
         handleVariant,
         handleClosePresetNameModal,
         handleTogglePreset,
+        handleReorder,
         handleAgentAssignment,
         handleItemChange,
+        removeAllBuddies,
         importPresets,
         exportablePresets,
         defaultPreset,

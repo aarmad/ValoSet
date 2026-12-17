@@ -8,15 +8,19 @@ type GunBuddySelectionModalProps = {
     onClose: () => void;
     weaponName: string;
     currentLoadout: Record<string, LoadoutItemV1>;
+    favoriteBuddies: string[];
+    onToggleFavorite: (buddyId: string) => void;
 };
 
-export default function GunBuddySelectionModal({ onSelect, onClose, weaponName, currentLoadout }: GunBuddySelectionModalProps) {
+export default function GunBuddySelectionModal({ onSelect, onClose, weaponName, currentLoadout, favoriteBuddies, onToggleFavorite }: GunBuddySelectionModalProps) {
     const { ownedBuddies } = useData();
     const [searchTerm, setSearchTerm] = useState('');
 
-    const filteredBuddies = ownedBuddies.filter(b =>
-        b.displayName.toLowerCase().includes(searchTerm.toLowerCase())
-    );
+    const favoriteSet = new Set(favoriteBuddies);
+    const filteredBuddies = ownedBuddies
+        .filter(b => b.displayName.toLowerCase().includes(searchTerm.toLowerCase()))
+        // Starred buddies float to the top; order is otherwise preserved (stable sort).
+        .sort((a, b) => Number(favoriteSet.has(b.uuid)) - Number(favoriteSet.has(a.uuid)));
 
     const getBuddyUsage = (loadout: Record<string, LoadoutItemV1>, buddyId: string): number => {
         return Object.values(loadout).filter(item => item.charmID === buddyId).length;
@@ -68,10 +72,29 @@ export default function GunBuddySelectionModal({ onSelect, onClose, weaponName, 
                                         {filteredBuddies.map((buddy) => {
                                             const usage = getBuddyUsage(currentLoadout, buddy.uuid);
                                             const isDisabled = usage >= buddy.amount;
+                                            const isFavorite = favoriteSet.has(buddy.uuid);
 
                                             return (
                                                 <div key={buddy.uuid} className="col" onClick={() => !isDisabled && onSelect(buddy.uuid, buddy.levels[0].uuid)}>
-                                                    <div className={`card h-100 card-hover ${isDisabled ? 'disabled' : ''}`} style={{ opacity: isDisabled ? 0.5 : 1, cursor: isDisabled ? 'not-allowed' : 'pointer' }}>
+                                                    <div className={`card h-100 card-hover ${isDisabled ? 'disabled' : ''}`} style={{ position: 'relative', opacity: isDisabled ? 0.5 : 1, cursor: isDisabled ? 'not-allowed' : 'pointer' }}>
+                                                        <button
+                                                            type="button"
+                                                            className="buddy-fav-btn"
+                                                            aria-label={isFavorite ? `Remove ${buddy.displayName} from favorites` : `Add ${buddy.displayName} to favorites`}
+                                                            aria-pressed={isFavorite}
+                                                            title={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+                                                            onClick={(e) => { e.stopPropagation(); onToggleFavorite(buddy.uuid); }}
+                                                            style={{
+                                                                position: 'absolute', top: 4, right: 4, zIndex: 2,
+                                                                width: 24, height: 24, lineHeight: 1, padding: 0,
+                                                                border: 'none', borderRadius: '50%', cursor: 'pointer',
+                                                                background: 'rgba(10,14,17,0.65)',
+                                                                color: isFavorite ? 'var(--signal)' : 'var(--bone, #fff)',
+                                                                opacity: isFavorite ? 1 : 0.7,
+                                                            }}
+                                                        >
+                                                            {isFavorite ? '★' : '☆'}
+                                                        </button>
                                                         <Image src={buddy.levels[0].displayIcon} alt={buddy.displayName} className="card-img-top" width={100} height={100} style={{ objectFit: 'contain' }} unoptimized />
                                                         <div className="card-body p-2">
                                                             <p className="card-text text-center small">{buddy.displayName}</p>

@@ -1,5 +1,6 @@
 use std::sync::Mutex;
 use tauri::{
+    image::Image,
     menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
     Manager, RunEvent, State, WindowEvent,
@@ -13,7 +14,8 @@ struct AppState {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let builder = tauri::Builder::default()
+    #[allow(unused_mut)]
+    let mut builder = tauri::Builder::default()
         // Must be the first plugin: when a second instance is launched, focus the
         // existing window instead of opening another copy of the app.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
@@ -32,8 +34,21 @@ pub fn run() {
             child: Mutex::new(None),
         })
         .plugin(tauri_plugin_shell::init())
-        .plugin(tauri_plugin_http::init())
-        .setup(|app| {
+        .plugin(tauri_plugin_http::init());
+
+    // Windows 11 Snap Layouts: a native overlay over the custom maximize button
+    // (id="snap-btn") answers WM_NCHITTEST with HTMAXBUTTON so the OS snap flyout
+    // appears on hover — the WebView2 child window otherwise swallows that hit test.
+    #[cfg(windows)]
+    {
+        builder = builder.plugin(
+            tauri_plugin_snap_layout::init()
+                .button_id("snap-btn")
+                .build(),
+        );
+    }
+
+    builder = builder.setup(|app| {
             // Launch the app automatically when the user logs in.
             {
                 use tauri_plugin_autostart::ManagerExt;
@@ -59,8 +74,11 @@ pub fn run() {
             let quit_i = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&quit_i])?;
 
+            // Dedicated tray icon: white burst on a TRANSPARENT background
+            // (the window/taskbar icon keeps its solid square background).
+            let tray_icon = Image::new(include_bytes!("../icons/tray.rgba"), 64, 64);
             let _tray = TrayIconBuilder::new()
-                .icon(app.default_window_icon().unwrap().clone())
+                .icon(tray_icon)
                 .menu(&menu)
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, event| match event.id.as_ref() {

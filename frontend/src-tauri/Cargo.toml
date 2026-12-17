@@ -30,3 +30,9 @@ tauri-plugin-shell = "2"
 tauri-plugin-updater = "2"
 tauri-plugin-single-instance = "2"
 tauri-plugin-autostart = "2"
+
+# Windows 11 Snap Layouts for the frameless window: a native overlay sits over
+# our custom maximize button (id="snap-btn") and answers WM_NCHITTEST with
+# HTMAXBUTTON, which the WebView2 child window otherwise swallows.
+[target.'cfg(windows)'.dependencies]
+tauri-plugin-snap-layout = "1"

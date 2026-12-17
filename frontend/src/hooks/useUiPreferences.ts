@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 
 const STORAGE_KEY = 'valovault.uiPrefs';
 
@@ -14,13 +14,29 @@ export type UiPreferences = {
     accentColor: string;
     /** Secondary accent colour (maps to the --signal theme variable). */
     secondaryColor: string;
+    /** When false, corner radii are flattened to 0 (square UI). Circular avatars stay round. */
+    roundedCorners: boolean;
+    /** UUIDs of gun buddies the user starred; these float to the top of the buddy picker. */
+    favoriteBuddies: string[];
 };
 
 export const DEFAULT_UI_PREFERENCES: UiPreferences = {
     compactPresetAgents: false,
     accentColor: DEFAULT_ACCENT,
     secondaryColor: DEFAULT_SECONDARY,
+    roundedCorners: true,
+    favoriteBuddies: [],
 };
+
+/** Theme vars that drive corner rounding; zeroing them squares cards, buttons, inputs & modals. */
+const RADIUS_VARS = [
+    '--radius',
+    '--bs-border-radius',
+    '--bs-border-radius-sm',
+    '--bs-border-radius-lg',
+    '--bs-border-radius-xl',
+    '--bs-border-radius-xxl',
+];
 
 function hexToRgb(hex: string): string | null {
     const cleaned = hex.replace('#', '').trim();
@@ -41,12 +57,27 @@ function applyTheme(prefs: UiPreferences) {
     const rgb = hexToRgb(prefs.accentColor);
     if (rgb) root.style.setProperty('--bs-primary-rgb', rgb);
     root.style.setProperty('--signal', prefs.secondaryColor);
+
+    if (prefs.roundedCorners) {
+        // Remove the overrides so the stylesheet's :root radii apply again.
+        RADIUS_VARS.forEach((v) => root.style.removeProperty(v));
+    } else {
+        RADIUS_VARS.forEach((v) => root.style.setProperty(v, '0'));
+    }
 }
 
 export function useUiPreferences() {
     const [prefs, setPrefs] = useState<UiPreferences>(DEFAULT_UI_PREFERENCES);
+    // The save effect below runs once on mount with the initial DEFAULT prefs,
+    // *before* the load effect has restored the stored values. If it persisted
+    // then, those defaults could be flushed to disk (or caught by an app
+    // close/kill) and wipe the user's saved prefs — favorite buddies, accent
+    // colour… — back to defaults. So we skip that very first save run; from the
+    // second commit on (the restored values, or any user change) we persist.
+    const skipFirstSave = useRef(true);
 
-    // Load persisted prefs once on mount.
+    // Load persisted prefs once on mount (runs before the save effect, so the
+    // restored values are already in flight when the first save run is skipped).
     useEffect(() => {
         try {
             const raw = localStorage.getItem(STORAGE_KEY);
@@ -59,9 +90,14 @@ export function useUiPreferences() {
         }
     }, []);
 
-    // Apply to the DOM + persist whenever prefs change.
+    // Apply to the DOM on every change; persist from the second commit onward so
+    // the initial defaults never overwrite stored prefs that haven't loaded yet.
     useEffect(() => {
         applyTheme(prefs);
+        if (skipFirstSave.current) {
+            skipFirstSave.current = false;
+            return;
+        }
         try {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
         } catch {
@@ -81,5 +117,15 @@ export function useUiPreferences() {
         }));
     }, []);
 
-    return { preferences: prefs, updatePreferences, resetColors };
+    const toggleBuddyFavorite = useCallback((buddyId: string) => {
+        if (!buddyId) return;
+        setPrefs((prev) => {
+            const favorites = prev.favoriteBuddies.includes(buddyId)
+                ? prev.favoriteBuddies.filter((id) => id !== buddyId)
+                : [...prev.favoriteBuddies, buddyId];
+            return { ...prev, favoriteBuddies: favorites };
+        });
+    }, []);
+
+    return { preferences: prefs, updatePreferences, resetColors, toggleBuddyFavorite };
 }

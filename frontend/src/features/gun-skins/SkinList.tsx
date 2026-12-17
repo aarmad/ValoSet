@@ -2,7 +2,7 @@ import Image from 'next/image';
 import { useState, useMemo, useEffect } from 'react';
 import { Weapon, Skin, FavoriteSkin } from '@/lib/types';
 import { useData } from '@/context/DataContext';
-import { IconDice, IconCheck } from '@/components/icons';
+import { IconDice } from '@/components/icons';
 
 
 type SkinListProps = {
@@ -79,36 +79,31 @@ export default function SkinList({ weapon, ownedLevelIDs, ownedChromaIDs, onSkin
         }
     };
 
-    const toggleSelected = (skinId: string) => {
-        setSelectedIds(prev => {
-            const next = new Set(prev);
-            if (next.has(skinId)) {
-                next.delete(skinId);
-            } else {
-                next.add(skinId);
-            }
-            return next;
-        });
+    // Build the random pool from a SINGLE skin: one entry per owned colour
+    // variant (chroma). resolveItem then picks one of these at random each
+    // time the loadout is applied (every round / buy).
+    const buildVariantFavorites = (skin: Skin): FavoriteSkin[] => {
+        const ownedLevels = skin.levels.filter(l => ownedLevelIDs.includes(l.uuid));
+        const levelId = (ownedLevels.length ? ownedLevels[ownedLevels.length - 1] : skin.levels[0]).uuid;
+        // The base chroma (index 0) comes with the skin; add any other owned chromas.
+        const owned = skin.chromas.filter((c, i) => i === 0 || ownedChromaIDs.includes(c.uuid));
+        const chromas = owned.length ? owned : [skin.chromas[0]];
+        return chromas.map(c => ({ skinId: skin.uuid, skinLevelId: levelId, chromaId: c.uuid }));
     };
+
+    const ownedVariantCount = (skin: Skin): number =>
+        Math.max(1, skin.chromas.filter((c, i) => i === 0 || ownedChromaIDs.includes(c.uuid)).length);
 
     const handleCardClick = (skin: Skin) => {
         if (randomMode) {
-            toggleSelected(skin.uuid);
+            const favorites = buildVariantFavorites(skin);
+            if (favorites.length > 0) {
+                onRandomFavoriteSelect(favorites);
+                setSearchTerm("");
+            }
         } else {
             onSkinSelect(skin);
         }
-    };
-
-    const handleConfirmRandom = () => {
-        const favorites: FavoriteSkin[] = ownedSkins
-            .filter(skin => selectedIds.has(skin.uuid))
-            .map(skin => ({
-                skinId: skin.uuid,
-                skinLevelId: skin.levels[0].uuid,
-                chromaId: skin.chromas[0].uuid,
-            }));
-        onRandomFavoriteSelect(favorites);
-        setSearchTerm("");
     };
 
     return (
@@ -136,24 +131,16 @@ export default function SkinList({ weapon, ownedLevelIDs, ownedChromaIDs, onSkin
                                         type="button"
                                         className={`btn btn-sm flex-shrink-0 d-inline-flex align-items-center gap-1 ${randomMode ? 'btn-primary' : 'btn-outline-secondary'}`}
                                         onClick={() => setRandomMode(v => !v)}
-                                        title="Pick several skins; one is chosen at random each time the loadout is applied."
+                                        title="Pick a skin; one of its colour variants is chosen at random each round."
                                     >
                                         <IconDice size={13} /> Random Favorite
                                     </button>
                                 </div>
                                 {randomMode && (
-                                    <div className="d-flex justify-content-between align-items-center mb-3">
+                                    <div className="mb-3">
                                         <small className="text-muted">
-                                            Select the skins to pick from ({selectedIds.size} selected).
+                                            Click a skin — each round picks one of its colour variants at random.
                                         </small>
-                                        <button
-                                            type="button"
-                                            className="btn btn-success btn-sm"
-                                            disabled={selectedIds.size < 1}
-                                            onClick={handleConfirmRandom}
-                                        >
-                                            Confirm ({selectedIds.size})
-                                        </button>
                                     </div>
                                 )}
                                 <div style={{ maxHeight: '60vh', overflowY: 'auto', overflowX: 'hidden', padding: '1rem' }}>
@@ -171,15 +158,16 @@ export default function SkinList({ weapon, ownedLevelIDs, ownedChromaIDs, onSkin
                                                         >
                                                             {randomMode && (
                                                                 <span
-                                                                    className="position-absolute top-0 end-0 m-1 rounded-circle d-inline-flex align-items-center justify-content-center"
+                                                                    className="position-absolute top-0 end-0 m-1 px-2 rounded-pill d-inline-flex align-items-center gap-1"
                                                                     style={{
-                                                                        width: 20, height: 20, zIndex: 1,
-                                                                        background: isSelected ? 'var(--pulse)' : 'rgba(0,0,0,0.5)',
-                                                                        color: '#fff', fontSize: '0.7rem',
+                                                                        height: 20, zIndex: 1,
+                                                                        background: isSelected ? 'var(--pulse)' : 'rgba(0,0,0,0.6)',
+                                                                        color: '#fff', fontSize: '0.68rem', fontWeight: 700,
                                                                         border: '1px solid rgba(255,255,255,0.4)',
                                                                     }}
+                                                                    title={`${ownedVariantCount(skin)} variante(s)`}
                                                                 >
-                                                                    {isSelected ? <IconCheck size={12} /> : null}
+                                                                    <IconDice size={11} />{ownedVariantCount(skin)}
                                                                 </span>
                                                             )}
                                                             <Image src={skin.chromas[0].fullRender || skin.displayIcon} alt={skin.displayName} className="card-img-top" width={100} height={100} style={{ objectFit: 'contain' }} />

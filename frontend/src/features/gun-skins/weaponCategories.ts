@@ -101,12 +101,12 @@ export const LAYOUT = {
     groupGap: 16,
     cardGap: 12,
     headingHeight: 44, // title height (36) + bottom margin (8)
-    minColumnWidth: 140,
+    minColumnWidth: 150, // low enough that the collection keeps 4 columns even when the Presets panel + agent assigner narrow the grid, so it still fits the viewport height without scrolling (fewer/taller columns are what forced a scroll)
     maxColumns: 4,
-    minCardHeight: 64,
+    minCardHeight: 56,
     maxCardHeight: 170,
     maxCardAspect: 0.6, // card height relative to column width
-    bottomSafety: 10, // px kept free below the tallest column
+    bottomSafety: 18, // px kept free below the tallest column (prevents the last card, e.g. Melee, from spilling past the box)
 };
 
 export type WeaponLayout = {

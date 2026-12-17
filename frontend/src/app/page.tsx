@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from 'react';
-import TitleBar from '@/components/TitleBar';
+import TitleBar, { AppView } from '@/components/TitleBar';
 import WeaponGrid from '@/features/gun-skins/WeaponGrid';
 import PresetList from '@/features/presets/PresetList';
 import AgentAssigner from '@/features/agents/AgentAssigner';
@@ -23,10 +23,16 @@ import { useUiPreferences } from '@/hooks/useUiPreferences';
 
 export default function Home() {
     const { agents, loading: dataContextLoading, isClientHealthy } = useData();
-    const { preferences, updatePreferences, resetColors } = useUiPreferences();
+    const { preferences, updatePreferences, resetColors, toggleBuddyFavorite } = useUiPreferences();
     const [initialData, setInitialData] = useState<{ presets: Preset[], playerLoadout: Record<string, LoadoutItemV1> }>({ presets: [], playerLoadout: {} });
     const [autoSelectAgent, setAutoSelectAgent] = useState<boolean>();
     const [showSettings, setShowSettings] = useState(false);
+    // Presets column + agent-assigner are hidden by default so the weapon
+    // collection gets the full width; the title-bar toggle reveals them.
+    const [showPanels, setShowPanels] = useState(false);
+    // Which view fills the main area: the loadout collection, or the embedded
+    // ValoAim aim-trainer (public/aim/index.html).
+    const [view, setView] = useState<AppView>('loadout');
     const [isLoading, setIsLoading] = useState(true);
     const [loadingMessage, setLoadingMessage] = useState('Loading application data...');
     const [error, setError] = useState<Error | null>(null);
@@ -77,8 +83,10 @@ export default function Home() {
         handleVariant,
         handleClosePresetNameModal,
         handleTogglePreset,
+        handleReorder,
         handleAgentAssignment,
         handleItemChange,
+        removeAllBuddies,
         importPresets,
         exportablePresets,
     } = usePresets(initialData.presets, initialData.playerLoadout, (err) => {
@@ -127,6 +135,8 @@ export default function Home() {
             saveSettings({ autoSelectAgent: autoSelectAgent });
         }
     }, [autoSelectAgent]);
+
+    const panelsVisible = showPanels;
 
     // --- Unsaved changes guard -------------------------------------------------
     // Actions that would leave the current edit go through guardNavigation. If
@@ -239,6 +249,18 @@ export default function Home() {
         handleItemChange(weaponId, null);
     };
 
+    // Number of weapons in the active loadout that currently carry a gun buddy.
+    const buddyCount = Object.values(currentLoadout).filter(item => item.charmID).length;
+
+    const handleRemoveAllBuddies = () => {
+        const removed = removeAllBuddies();
+        showToastMessage(
+            removed > 0
+                ? `Removed gun buddies from ${removed} weapon${removed === 1 ? '' : 's'}. Apply or save to keep it.`
+                : 'No gun buddies to remove.'
+        );
+    };
+
     const handleApply = async () => {
         const presetToApply = editingPreset || selectedPreset;
         if (!presetToApply) return;
@@ -322,8 +344,22 @@ export default function Home() {
 
     return (
         <>
-            <TitleBar onOpenSettings={() => setShowSettings(true)} />
+            <TitleBar
+                onOpenSettings={() => setShowSettings(true)}
+                onTogglePanels={() => setShowPanels(v => !v)}
+                panelsOpen={panelsVisible}
+                view={view}
+                onViewChange={setView}
+            />
             <main className="container-fluid pt-4 pb-4">
+                {view === "aim" ? (
+                    <iframe
+                        src="/aim/index.html"
+                        title="ValoAim"
+                        className="aim-frame"
+                        allow="fullscreen; pointer-lock"
+                    />
+                ) : (
                 <div className="app-layout">
                     <div className="app-layout-main mb-3 scrollable-col">
                         {(() => {
@@ -346,17 +382,21 @@ export default function Home() {
                                         {hasUnsavedChanges && <small className="unsaved-indicator">Unsaved changes{canSaveEditing ? ' · Ctrl+S to save' : ''}</small>}
                                     </div>
                                     <div className="d-flex flex-grow-1" style={{ minHeight: 0 }}>
-                                        <AgentAssigner
-                                            agents={agents}
-                                            assignedAgents={displayAgents}
-                                            onAssignmentChange={handleAgentAssignment}
-                                            disabled={isDisabled}
-                                        />
+                                        {panelsVisible && (
+                                            <AgentAssigner
+                                                agents={agents}
+                                                assignedAgents={displayAgents}
+                                                onAssignmentChange={handleAgentAssignment}
+                                                disabled={isDisabled}
+                                            />
+                                        )}
                                         <div className="flex-grow-1 py-2" style={{ overflowY: 'auto', minWidth: 0 }}>
                                             <WeaponGrid onSkinSelectAction={handleSkinSelect}
                                                 onRandomFavoriteSelectAction={handleRandomFavoriteSelect}
                                                 onBuddySelectAction={handleBuddySelect} currentLoadout={currentLoadout}
                                                 onSkinResetAction={handleSkinReset}
+                                                favoriteBuddies={preferences.favoriteBuddies}
+                                                onToggleBuddyFavoriteAction={toggleBuddyFavorite}
                                                 parent={getParent(editingPreset || selectedPreset!)} />
                                         </div>
                                     </div>
@@ -364,20 +404,23 @@ export default function Home() {
                             );
                         })()}
                     </div>
-                    <div className="app-layout-side scrollable-col">
-                        <div className="panel">
-                            <div className="panel-title">
-                                <span>Presets</span>
-                                <button className="btn btn-primary btn-sm" onClick={() => guardNavigation(() => handleOpenPresetNameModal(NamingMode.New))}>+ New</button>
+                    {panelsVisible && (
+                        <div className="app-layout-side scrollable-col">
+                            <div className="panel">
+                                <div className="panel-title">
+                                    <span>Presets</span>
+                                    <button className="btn btn-primary btn-sm" onClick={() => guardNavigation(() => handleOpenPresetNameModal(NamingMode.New))}>+ New</button>
+                                </div>
+                                <PresetList presets={presets} onPresetSelect={(preset) => guardNavigation(() => handlePresetSelect(preset))}
+                                    selectedPreset={selectedPreset} defaultPreset={defaultPreset}
+                                    onPresetApply={handlePresetApply} onPresetDelete={handlePresetDelete}
+                                    onPresetRename={handleOpenRenameModal} onCreateVariant={(preset) => guardNavigation(() => handleDropdownVariant(preset))}
+                                    onCopyPreset={(preset) => guardNavigation(() => handleCopyPreset(preset))} onTogglePreset={handleTogglePreset} onReorder={handleReorder} agents={agents} compactAgents={preferences.compactPresetAgents} />
                             </div>
-                            <PresetList presets={presets} onPresetSelect={(preset) => guardNavigation(() => handlePresetSelect(preset))}
-                                selectedPreset={selectedPreset} defaultPreset={defaultPreset}
-                                onPresetApply={handlePresetApply} onPresetDelete={handlePresetDelete}
-                                onPresetRename={handleOpenRenameModal} onCreateVariant={(preset) => guardNavigation(() => handleDropdownVariant(preset))}
-                                onCopyPreset={(preset) => guardNavigation(() => handleCopyPreset(preset))} onTogglePreset={handleTogglePreset} agents={agents} compactAgents={preferences.compactPresetAgents} />
                         </div>
-                    </div>
+                    )}
                 </div>
+                )}
             </main>
             {isEditing && <Footer onSaveAction={handleSave} onCancelAction={handleCancel}
                 onSaveAsNewAction={() => handleOpenPresetNameModal(NamingMode.SaveAsNew)}
@@ -415,6 +458,8 @@ export default function Home() {
                 onAutoSelectAgentChange={setAutoSelectAgent}
                 compactPresetAgents={preferences.compactPresetAgents}
                 onCompactPresetAgentsChange={(value) => updatePreferences({ compactPresetAgents: value })}
+                roundedCorners={preferences.roundedCorners}
+                onRoundedCornersChange={(value) => updatePreferences({ roundedCorners: value })}
                 accentColor={preferences.accentColor}
                 secondaryColor={preferences.secondaryColor}
                 onAccentColorChange={(value) => updatePreferences({ accentColor: value })}
@@ -423,6 +468,8 @@ export default function Home() {
                 onExportSets={handleExportSets}
                 onImportSets={handleImportSets}
                 setCount={exportablePresets.length}
+                onRemoveAllBuddies={handleRemoveAllBuddies}
+                buddyCount={buddyCount}
                 isLoading={isLoading}
             />
         </>

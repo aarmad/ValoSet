@@ -472,6 +472,18 @@ h1, h2, h3, h4, h5, h6 {
   min-width: 0;
 }
 
+/* Embedded ValoAim aim-trainer view (public/aim/index.html), fills the main area. */
+.aim-frame {
+  display: block;
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--void);
+}
+
 /* Responsive: at narrow widths (half-screen / split view) the two columns no
    longer fit side by side, so stack them and let the page scroll. The grid keeps
    a workable height so its fit-to-view logic still has a target. */
@@ -490,7 +502,11 @@ h1, h2, h3, h4, h5, h6 {
   .app-layout-main {
     flex: none;
     width: 100%;
-    height: min(68vh, 620px);
+    /* Fill the window height (minus title bar 36px + main padding 24px*2) so the
+       collection uses the whole snapped/narrow pane instead of leaving a big
+       empty area below. When the presets panel is shown it stacks below and the
+       page scrolls. */
+    height: calc(100dvh - 84px);
     min-height: 380px;
     margin-bottom: 0;
   }

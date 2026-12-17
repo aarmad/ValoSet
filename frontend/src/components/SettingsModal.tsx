@@ -11,6 +11,8 @@ type SettingsModalProps = {
     onAutoSelectAgentChange: (value: boolean) => void;
     compactPresetAgents: boolean;
     onCompactPresetAgentsChange: (value: boolean) => void;
+    roundedCorners: boolean;
+    onRoundedCornersChange: (value: boolean) => void;
     accentColor: string;
     secondaryColor: string;
     onAccentColorChange: (value: string) => void;
@@ -19,6 +21,8 @@ type SettingsModalProps = {
     onExportSets: () => void;
     onImportSets: (file: File) => void;
     setCount: number;
+    onRemoveAllBuddies: () => void;
+    buddyCount: number;
     isLoading: boolean;
 };
 
@@ -29,6 +33,8 @@ export default function SettingsModal({
     onAutoSelectAgentChange,
     compactPresetAgents,
     onCompactPresetAgentsChange,
+    roundedCorners,
+    onRoundedCornersChange,
     accentColor,
     secondaryColor,
     onAccentColorChange,
@@ -37,6 +43,8 @@ export default function SettingsModal({
     onExportSets,
     onImportSets,
     setCount,
+    onRemoveAllBuddies,
+    buddyCount,
     isLoading,
 }: SettingsModalProps) {
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -67,9 +75,13 @@ export default function SettingsModal({
                             <input className="form-check-input" type="checkbox" role="switch" id="autoSelectAgentSwitch" checked={autoSelectAgent || false} onChange={(e) => onAutoSelectAgentChange(e.target.checked)} disabled={isLoading} />
                             <label className="form-check-label" htmlFor="autoSelectAgentSwitch">Auto-select agent-specific loadout</label>
                         </div>
-                        <div className="form-check form-switch mb-4">
+                        <div className="form-check form-switch mb-2">
                             <input className="form-check-input" type="checkbox" role="switch" id="compactPresetAgentsSwitch" checked={compactPresetAgents} onChange={(e) => onCompactPresetAgentsChange(e.target.checked)} />
                             <label className="form-check-label" htmlFor="compactPresetAgentsSwitch">Compact preset agents (show +N)</label>
+                        </div>
+                        <div className="form-check form-switch mb-4">
+                            <input className="form-check-input" type="checkbox" role="switch" id="roundedCornersSwitch" checked={roundedCorners} onChange={(e) => onRoundedCornersChange(e.target.checked)} />
+                            <label className="form-check-label" htmlFor="roundedCornersSwitch">Rounded corners</label>
                         </div>
 
                         <div className="mb-2 d-flex justify-content-between align-items-center">
@@ -114,6 +126,20 @@ export default function SettingsModal({
                             />
                             <span className="section-label mb-0" style={{ letterSpacing: '0.04em' }}>Used for confirm / assigned states</span>
                         </div>
+
+                        <hr className="my-4" style={{ borderColor: 'var(--line)' }} />
+
+                        <p className="section-label">Gun buddies</p>
+                        <div className="d-flex align-items-center gap-2 flex-wrap">
+                            <button type="button" className="btn btn-secondary btn-sm" onClick={onRemoveAllBuddies} disabled={isLoading || buddyCount === 0}>
+                                Remove all gun buddies
+                            </button>
+                        </div>
+                        <p className="section-label mb-0 mt-2" style={{ letterSpacing: '0.04em', textTransform: 'none' }}>
+                            {buddyCount > 0
+                                ? `Strips the buddy from ${buddyCount} weapon${buddyCount === 1 ? '' : 's'} in the current loadout. Apply or save to keep it. Star buddies in the picker to pin your favorites to the top.`
+                                : 'No gun buddies in the current loadout. Star buddies in the picker to pin your favorites to the top.'}
+                        </p>
 
                         <hr className="my-4" style={{ borderColor: 'var(--line)' }} />
 

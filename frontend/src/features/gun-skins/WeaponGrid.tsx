@@ -30,10 +30,12 @@ type WeaponGridProps = {
     onBuddySelectAction: (weaponId: string, charmID: string, charmLevelID: string) => void;
     onSkinResetAction: (weaponId: string) => void;
     currentLoadout: Record<string, LoadoutItemV1>;
+    favoriteBuddies: string[];
+    onToggleBuddyFavoriteAction: (buddyId: string) => void;
     parent: Record<string, LoadoutItemV1> | undefined;
 }
 
-export default function WeaponGrid({ onSkinSelectAction, onRandomFavoriteSelectAction, onBuddySelectAction, onSkinResetAction, currentLoadout, parent }: WeaponGridProps) {
+export default function WeaponGrid({ onSkinSelectAction, onRandomFavoriteSelectAction, onBuddySelectAction, onSkinResetAction, currentLoadout, favoriteBuddies, onToggleBuddyFavoriteAction, parent }: WeaponGridProps) {
     const { weapons, ownedLevelIDs, ownedChromaIDs, loading } = useData();
     const [selectedWeapon, setSelectedWeapon] = useState<Weapon | null>(null);
     const [showSkinListModal, setShowSkinListModal] = useState(false);
@@ -185,6 +187,8 @@ export default function WeaponGrid({ onSkinSelectAction, onRandomFavoriteSelectA
                     onClose={handleCloseBuddyModal}
                     weaponName={selectedWeaponForBuddy.displayName}
                     currentLoadout={currentLoadout}
+                    favoriteBuddies={favoriteBuddies}
+                    onToggleFavorite={onToggleBuddyFavoriteAction}
                 />
             )}
         </div>

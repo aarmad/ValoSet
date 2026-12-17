@@ -1,8 +1,8 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "ValoVault",
+  "productName": "ValoZone",
   "version": "0.4.0",
-  "identifier": "me.truearken",
+  "identifier": "com.madjr.valozone",
   "build": {
     "frontendDist": "../out",
     "devUrl": "http://localhost:3000",
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "ValoVault",
+        "title": "ValoZone",
         "width": 1664,
         "height": 936,
         "resizable": true,
