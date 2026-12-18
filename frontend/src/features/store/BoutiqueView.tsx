@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState, useCallback } from "react";
 import Image from "next/image";
 import { useData } from "@/context/DataContext";
-import { getStore } from "@/services/api";
+import { getStore, getBundle, type BundleInfo } from "@/services/api";
 import { LocalClientError } from "@/lib/errors";
 import type { StoreResponse } from "@/lib/types";
 
@@ -44,6 +44,8 @@ export default function BoutiqueView() {
     const [err, setErr] = useState<string | null>(null);
     const [dailyLeft, setDailyLeft] = useState(0);
     const [nightLeft, setNightLeft] = useState(0);
+    const [bundleLeft, setBundleLeft] = useState(0);
+    const [bundleInfo, setBundleInfo] = useState<Record<string, BundleInfo>>({});
 
     // skinLevelId -> resolved skin (name/image/tier), built from the weapons data.
     const levelMap = useMemo(() => {
@@ -72,7 +74,14 @@ export default function BoutiqueView() {
             setStore(data);
             setDailyLeft(data.DailyRemainingSeconds);
             setNightLeft(data.NightMarketRemainingSeconds);
+            setBundleLeft(data.Bundles[0]?.RemainingSeconds ?? 0);
             setLoading(false);
+
+            // Resolve bundle names/images (valorant-api) in the background.
+            const infos = await Promise.all(data.Bundles.map((b) => getBundle(b.BundleId)));
+            const map: Record<string, BundleInfo> = {};
+            data.Bundles.forEach((b, i) => { const info = infos[i]; if (info) map[b.BundleId] = info; });
+            setBundleInfo(map);
         } catch (e) {
             if (e instanceof LocalClientError) {
                 setErr("Lance VALORANT pour voir ta boutique.");
@@ -93,6 +102,7 @@ export default function BoutiqueView() {
         const id = setInterval(() => {
             setDailyLeft((v) => (v > 0 ? v - 1 : 0));
             setNightLeft((v) => (v > 0 ? v - 1 : 0));
+            setBundleLeft((v) => (v > 0 ? v - 1 : 0));
         }, 1000);
         return () => clearInterval(id);
     }, []);
@@ -128,6 +138,35 @@ export default function BoutiqueView() {
 
     return (
         <div className="scrollable-col" style={{ height: "100%", width: "100%", flex: 1, overflowY: "auto", paddingRight: 4 }}>
+            {store.Bundles.map((b, i) => {
+                const info = bundleInfo[b.BundleId];
+                return (
+                    <div key={`b-${i}`} className="panel" style={{
+                        position: "relative", overflow: "hidden", padding: 0, marginBottom: "1.5rem",
+                        height: 150, display: "flex", alignItems: "flex-end",
+                    }}>
+                        {info?.displayIcon && (
+                            <Image src={info.displayIcon} alt={info.displayName ?? "Bundle"} fill style={{ objectFit: "cover", opacity: 0.55 }} unoptimized />
+                        )}
+                        <div style={{ position: "absolute", inset: 0, background: "linear-gradient(90deg, rgba(5,8,11,0.9) 0%, rgba(5,8,11,0.4) 60%, transparent 100%)" }} />
+                        <div style={{ position: "relative", padding: "1rem 1.2rem", zIndex: 1 }}>
+                            <div className="section-label" style={{ color: "var(--ash)", marginBottom: 4 }}>Bundle en vedette</div>
+                            <div style={{ fontFamily: "var(--font-pixel)", fontSize: "1.1rem", color: "var(--bone)", letterSpacing: "0.04em" }}>
+                                {info?.displayName ?? "Bundle"}
+                            </div>
+                            <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 8 }}>
+                                {b.DiscountedCost > 0 && b.DiscountedCost !== b.Cost
+                                    ? <><VP amount={b.DiscountedCost} /><VP amount={b.Cost} strike /></>
+                                    : <VP amount={b.Cost} />}
+                                <span style={{ color: "var(--signal)", fontFamily: "var(--font-pixel)", fontSize: "0.68rem" }}>
+                                    Fin&nbsp;{formatCountdown(bundleLeft)}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                );
+            })}
+
             <div className="panel-title" style={{ borderBottom: "1px solid var(--line)" }}>
                 <span><span className="dot" /> Boutique du jour</span>
                 <small style={{ color: "var(--signal)", fontFamily: "var(--font-pixel)", letterSpacing: "0.04em" }}>

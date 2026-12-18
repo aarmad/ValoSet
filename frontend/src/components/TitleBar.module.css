@@ -35,19 +35,6 @@
     color: var(--signal);
 }
 
-.mark {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 18px;
-    height: 18px;
-    font-family: var(--font-pixel);
-    font-size: 18px;
-    line-height: 1;
-    /* Fixed brand red: the logo must NOT follow the accent colour. */
-    color: #ff4655;
-}
-
 .word {
     font-family: var(--font-pixel);
     font-size: 0.74rem;

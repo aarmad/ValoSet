@@ -41,6 +41,27 @@ export async function getWeapons(): Promise<Weapon[]> {
     }
 }
 
+export interface BundleInfo {
+    uuid: string;
+    displayName: string;
+    displayIcon: string;
+    verticalPromoImage?: string | null;
+}
+
+export async function getBundle(uuid: string): Promise<BundleInfo | null> {
+    try {
+        const response = await fetch(`https://valorant-api.com/v1/bundles/${uuid}`);
+        if (!response.ok) {
+            throw new Error('Failed to fetch bundle');
+        }
+        const data = await response.json();
+        return data.data as BundleInfo;
+    } catch (error) {
+        console.error(error);
+        return null;
+    }
+}
+
 export async function getGunBuddies(): Promise<GunBuddy[]> {
     try {
         const response = await fetch('https://valorant-api.com/v1/buddies');

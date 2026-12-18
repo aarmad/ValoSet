@@ -118,7 +118,15 @@ export interface StoreNightMarketOffer {
     DiscountPercent: number;
 }
 
+export interface StoreBundleOffer {
+    BundleId: string;
+    Cost: number;
+    DiscountedCost: number;
+    RemainingSeconds: number;
+}
+
 export interface StoreResponse {
+    Bundles: StoreBundleOffer[];
     Daily: StoreDailyOffer[];
     DailyRemainingSeconds: number;
     NightMarket: StoreNightMarketOffer[];

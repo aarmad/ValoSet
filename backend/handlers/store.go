@@ -19,6 +19,14 @@ type storefrontOffer struct {
 
 // storefrontResponse mirrors the parts of the /store/v3/storefront payload we read.
 type storefrontResponse struct {
+	FeaturedBundle struct {
+		Bundles []struct {
+			DataAssetID                string         `json:"DataAssetID"`
+			TotalBaseCost              map[string]int `json:"TotalBaseCost"`
+			TotalDiscountedCost        map[string]int `json:"TotalDiscountedCost"`
+			DurationRemainingInSeconds int            `json:"DurationRemainingInSeconds"`
+		} `json:"Bundles"`
+	} `json:"FeaturedBundle"`
 	SkinsPanelLayout struct {
 		SingleItemStoreOffers                      []storefrontOffer `json:"SingleItemStoreOffers"`
 		SingleItemOffersRemainingDurationInSeconds int               `json:"SingleItemOffersRemainingDurationInSeconds"`
@@ -46,7 +54,15 @@ type NightMarketOffer struct {
 	DiscountPercent int    `json:"DiscountPercent"`
 }
 
+type BundleOffer struct {
+	BundleID         string `json:"BundleId"`
+	Cost             int    `json:"Cost"`
+	DiscountedCost   int    `json:"DiscountedCost"`
+	RemainingSeconds int    `json:"RemainingSeconds"`
+}
+
 type StoreResponse struct {
+	Bundles                     []BundleOffer      `json:"Bundles"`
 	Daily                       []DailyOffer       `json:"Daily"`
 	DailyRemainingSeconds       int                `json:"DailyRemainingSeconds"`
 	NightMarket                 []NightMarketOffer `json:"NightMarket"`
@@ -67,8 +83,18 @@ func (h *Handler) GetStore(w http.ResponseWriter, r *http.Request) {
 	}
 
 	resp := &StoreResponse{
+		Bundles:     make([]BundleOffer, 0, len(sf.FeaturedBundle.Bundles)),
 		Daily:       make([]DailyOffer, 0, len(sf.SkinsPanelLayout.SingleItemStoreOffers)),
 		NightMarket: make([]NightMarketOffer, 0),
+	}
+
+	for _, b := range sf.FeaturedBundle.Bundles {
+		resp.Bundles = append(resp.Bundles, BundleOffer{
+			BundleID:         b.DataAssetID,
+			Cost:             b.TotalBaseCost[vpCurrencyID],
+			DiscountedCost:   b.TotalDiscountedCost[vpCurrencyID],
+			RemainingSeconds: b.DurationRemainingInSeconds,
+		})
 	}
 
 	for _, o := range sf.SkinsPanelLayout.SingleItemStoreOffers {
