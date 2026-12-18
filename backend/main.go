@@ -50,6 +50,7 @@ func main() {
 	mux.HandleFunc("GET /v1/player-loadout", h.GetPlayerLoadout)
 	mux.HandleFunc("POST /v1/apply-loadout", h.PostApplyLoadout)
 	mux.HandleFunc("GET /v1/store", h.GetStore)
+	mux.HandleFunc("GET /v1/wallet", h.GetWallet)
 	mux.HandleFunc("GET /v1/settings", h.GetSettings)
 	mux.HandleFunc("POST /v1/settings", h.PostSettings)
 

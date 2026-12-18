@@ -1,4 +1,4 @@
-import { Weapon, Agent, OwnedSkinsResponse, LoadoutItemV1, Preset, GunBuddy, ContentTier, OwnedGunBuddiesResponse, OwnedAgentsResponse, StoreResponse  } from '@/lib/types';
+import { Weapon, Agent, OwnedSkinsResponse, LoadoutItemV1, Preset, GunBuddy, ContentTier, OwnedGunBuddiesResponse, OwnedAgentsResponse, StoreResponse, WalletResponse  } from '@/lib/types';
 import { LocalClientError, ApiError } from '@/lib/errors';
 import { fetch } from '@tauri-apps/plugin-http';
 
@@ -115,6 +115,23 @@ export async function getStore(): Promise<StoreResponse> {
         if (!response.ok) {
             const errorText = await response.text();
             throw new ApiError(errorText || 'Failed to fetch store');
+        }
+        return await response.json();
+    } catch (error) {
+        if (error instanceof ApiError) {
+            throw error;
+        }
+        console.error(error);
+        throw new LocalClientError();
+    }
+}
+
+export async function getWallet(): Promise<WalletResponse> {
+    try {
+        const response = await fetch(LOCAL_URL+'/wallet');
+        if (!response.ok) {
+            const errorText = await response.text();
+            throw new ApiError(errorText || 'Failed to fetch wallet');
         }
         return await response.json();
     } catch (error) {

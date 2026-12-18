@@ -2,8 +2,38 @@ package handlers
 
 import "net/http"
 
-// Valorant Points currency id (used to read prices out of the Cost maps).
-const vpCurrencyID = "85ad13f7-3d1b-5128-9eb2-7cd8ee0b5741"
+// Currency ids (used to read prices out of the Cost maps and the wallet balances).
+const (
+	vpCurrencyID        = "85ad13f7-3d1b-5128-9eb2-7cd8ee0b5741"
+	radianiteCurrencyID = "e59aa87c-4cbf-517a-5983-6e81511be9b7"
+	kingdomCurrencyID   = "85ca954a-41f2-ce94-9b45-8ca3dd39a00d"
+)
+
+type WalletResponse struct {
+	ValorantPoints int `json:"ValorantPoints"`
+	Radianite      int `json:"Radianite"`
+	KingdomCredits int `json:"KingdomCredits"`
+}
+
+// GetWallet returns the player's currency balances (VP, Radianite, Kingdom
+// Credits). Read-only.
+func (h *Handler) GetWallet(w http.ResponseWriter, r *http.Request) {
+	url := h.Val.BuildUrl("https://pd.{shard}.a.pvp.net/store/v1/wallet/{puuid}")
+
+	var raw struct {
+		Balances map[string]int `json:"Balances"`
+	}
+	if err := h.Val.RunRequest(http.MethodGet, url, nil, &raw); err != nil {
+		h.returnError(w, err)
+		return
+	}
+
+	h.returnAny(w, &WalletResponse{
+		ValorantPoints: raw.Balances[vpCurrencyID],
+		Radianite:      raw.Balances[radianiteCurrencyID],
+		KingdomCredits: raw.Balances[kingdomCurrencyID],
+	})
+}
 
 // storefrontOffer is a single purchasable offer (used for both the daily rotation
 // and the night market). Only the fields we need are mapped.

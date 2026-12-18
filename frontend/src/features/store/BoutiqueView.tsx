@@ -3,9 +3,9 @@
 import { useEffect, useMemo, useState, useCallback } from "react";
 import Image from "next/image";
 import { useData } from "@/context/DataContext";
-import { getStore, getBundle, type BundleInfo } from "@/services/api";
+import { getStore, getBundle, getWallet, type BundleInfo } from "@/services/api";
 import { LocalClientError } from "@/lib/errors";
-import type { StoreResponse } from "@/lib/types";
+import type { StoreResponse, WalletResponse } from "@/lib/types";
 
 /** Resolved display info for a store skin-level id. */
 type ResolvedSkin = {
@@ -46,6 +46,7 @@ export default function BoutiqueView() {
     const [nightLeft, setNightLeft] = useState(0);
     const [bundleLeft, setBundleLeft] = useState(0);
     const [bundleInfo, setBundleInfo] = useState<Record<string, BundleInfo>>({});
+    const [wallet, setWallet] = useState<WalletResponse | null>(null);
 
     // skinLevelId -> resolved skin (name/image/tier), built from the weapons data.
     const levelMap = useMemo(() => {
@@ -70,8 +71,9 @@ export default function BoutiqueView() {
     const load = useCallback(async () => {
         try {
             setErr(null);
-            const data = await getStore();
+            const [data, walletData] = await Promise.all([getStore(), getWallet().catch(() => null)]);
             setStore(data);
+            setWallet(walletData);
             setDailyLeft(data.DailyRemainingSeconds);
             setNightLeft(data.NightMarketRemainingSeconds);
             setBundleLeft(data.Bundles[0]?.RemainingSeconds ?? 0);
@@ -138,6 +140,26 @@ export default function BoutiqueView() {
 
     return (
         <div className="scrollable-col" style={{ height: "100%", width: "100%", flex: 1, overflowY: "auto", paddingRight: 4 }}>
+            {wallet && (
+                <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginBottom: "0.75rem" }}>
+                    <span style={{
+                        display: "inline-flex", alignItems: "center", gap: 6, padding: "0.25rem 0.6rem",
+                        border: "1px solid var(--line)", borderRadius: 6, background: "color-mix(in srgb, var(--steel) 55%, transparent)",
+                        fontFamily: "var(--font-pixel)", fontSize: "0.72rem", color: "var(--bone)", letterSpacing: "0.04em",
+                    }}>
+                        <span style={{ fontSize: "0.6rem", color: "var(--ash)", border: "1px solid var(--line)", borderRadius: 3, padding: "0 3px" }}>VP</span>
+                        {wallet.ValorantPoints.toLocaleString()}
+                    </span>
+                    <span style={{
+                        display: "inline-flex", alignItems: "center", gap: 6, padding: "0.25rem 0.6rem",
+                        border: "1px solid var(--line)", borderRadius: 6, background: "color-mix(in srgb, var(--steel) 55%, transparent)",
+                        fontFamily: "var(--font-pixel)", fontSize: "0.72rem", color: "var(--bone)", letterSpacing: "0.04em",
+                    }}>
+                        <span style={{ fontSize: "0.6rem", color: "var(--ash)", border: "1px solid var(--line)", borderRadius: 3, padding: "0 3px" }}>RAD</span>
+                        {wallet.Radianite.toLocaleString()}
+                    </span>
+                </div>
+            )}
             {store.Bundles.map((b, i) => {
                 const info = bundleInfo[b.BundleId];
                 return (

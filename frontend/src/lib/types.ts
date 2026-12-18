@@ -125,6 +125,12 @@ export interface StoreBundleOffer {
     RemainingSeconds: number;
 }
 
+export interface WalletResponse {
+    ValorantPoints: number;
+    Radianite: number;
+    KingdomCredits: number;
+}
+
 export interface StoreResponse {
     Bundles: StoreBundleOffer[];
     Daily: StoreDailyOffer[];
