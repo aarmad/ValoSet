@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { IconGear, IconSidebar, IconTarget, IconDollar } from "@/components/icons";
+import { IconGear, IconSidebar } from "@/components/icons";
 import styles from "./TitleBar.module.css";
 
 function MinimizeIcon() {
@@ -126,7 +126,6 @@ export default function TitleBar({ onOpenSettings, onTogglePanels, panelsOpen, v
                         aria-pressed={view === "aim"}
                         title="Entraînement de visée"
                     >
-                        <IconTarget size={13} style={{ width: 13, height: 13 }} />
                         Aim
                     </button>
                     <button
@@ -136,7 +135,6 @@ export default function TitleBar({ onOpenSettings, onTogglePanels, panelsOpen, v
                         aria-pressed={view === "store"}
                         title="Boutique du jour"
                     >
-                        <IconDollar size={13} style={{ width: 13, height: 13 }} />
                         Boutique
                     </button>
                 </nav>
