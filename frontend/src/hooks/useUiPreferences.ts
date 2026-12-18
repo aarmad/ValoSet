@@ -18,7 +18,11 @@ export type UiPreferences = {
     roundedCorners: boolean;
     /** UUIDs of gun buddies the user starred; these float to the top of the buddy picker. */
     favoriteBuddies: string[];
+    /** Background style: static radial (default), an animated colour gradient, or an animated topographic layer. */
+    backgroundStyle: BackgroundStyle;
 };
+
+export type BackgroundStyle = 'static' | 'gradient' | 'topo';
 
 export const DEFAULT_UI_PREFERENCES: UiPreferences = {
     compactPresetAgents: false,
@@ -26,6 +30,7 @@ export const DEFAULT_UI_PREFERENCES: UiPreferences = {
     secondaryColor: DEFAULT_SECONDARY,
     roundedCorners: true,
     favoriteBuddies: [],
+    backgroundStyle: 'static',
 };
 
 /** Theme vars that drive corner rounding; zeroing them squares cards, buttons, inputs & modals. */
@@ -63,6 +68,13 @@ function applyTheme(prefs: UiPreferences) {
         RADIUS_VARS.forEach((v) => root.style.removeProperty(v));
     } else {
         RADIUS_VARS.forEach((v) => root.style.setProperty(v, '0'));
+    }
+
+    // Background style: drives the animated-background CSS in globals.css.
+    if (prefs.backgroundStyle && prefs.backgroundStyle !== 'static') {
+        root.dataset.bg = prefs.backgroundStyle;
+    } else {
+        delete root.dataset.bg;
     }
 }
 

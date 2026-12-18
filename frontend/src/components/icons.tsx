@@ -70,6 +70,15 @@ export function IconCheck({ size = 16, className, style, title }: IconProps) {
     );
 }
 
+/** Chevron (points down by default; rotate for up / left / right). */
+export function IconChevron({ size = 16, className, style, title }: IconProps) {
+    return (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={className} style={style} role={title ? 'img' : undefined} aria-hidden={title ? undefined : true} aria-label={title}>
+            <path d="M5 9l7 7 7-7" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+    );
+}
+
 /** Gear / settings. */
 export function IconGear({ size = 16, className, style, title }: IconProps) {
     return (

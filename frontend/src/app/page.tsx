@@ -10,6 +10,7 @@ import PresetNameModal from '@/components/PresetNameModal';
 import ErrorModal from '@/components/ErrorModal';
 import Toast from '@/components/Toast';
 import SettingsModal from '@/components/SettingsModal';
+import BackgroundFX from '@/components/BackgroundFX';
 import ConfirmationModal from '@/components/ConfirmationModal';
 import UnsavedChangesModal from '@/components/UnsavedChangesModal';
 import { getPlayerLoadout, getPresets } from '@/services/api';
@@ -344,6 +345,7 @@ export default function Home() {
 
     return (
         <>
+            <BackgroundFX style={preferences.backgroundStyle} />
             <TitleBar
                 onOpenSettings={() => setShowSettings(true)}
                 onTogglePanels={() => setShowPanels(v => !v)}
@@ -354,7 +356,7 @@ export default function Home() {
             <main className="container-fluid pt-4 pb-4">
                 {view === "aim" ? (
                     <iframe
-                        src="/aim/index.html"
+                        src={`/aim/index.html?accent=${encodeURIComponent(preferences.accentColor)}&secondary=${encodeURIComponent(preferences.secondaryColor)}&bg=${encodeURIComponent(preferences.backgroundStyle)}`}
                         title="ValoAim"
                         className="aim-frame"
                         allow="fullscreen; pointer-lock"
@@ -465,6 +467,8 @@ export default function Home() {
                 onAccentColorChange={(value) => updatePreferences({ accentColor: value })}
                 onSecondaryColorChange={(value) => updatePreferences({ secondaryColor: value })}
                 onResetColors={resetColors}
+                backgroundStyle={preferences.backgroundStyle}
+                onBackgroundStyleChange={(value) => updatePreferences({ backgroundStyle: value })}
                 onExportSets={handleExportSets}
                 onImportSets={handleImportSets}
                 setCount={exportablePresets.length}

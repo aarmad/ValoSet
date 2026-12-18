@@ -1,8 +1,15 @@
 "use client";
 
 import { useRef } from "react";
+import type { BackgroundStyle } from "@/hooks/useUiPreferences";
 
 const ACCENT_PRESETS = ['#ff4655', '#f5a623', '#a855f7', '#3b82f6', '#22c55e', '#ec4899'];
+
+const BACKGROUND_OPTIONS: { value: BackgroundStyle; label: string }[] = [
+    { value: 'static', label: 'Statique' },
+    { value: 'gradient', label: 'Dégradé animé' },
+    { value: 'topo', label: 'Topographique animé' },
+];
 
 type SettingsModalProps = {
     show: boolean;
@@ -18,6 +25,8 @@ type SettingsModalProps = {
     onAccentColorChange: (value: string) => void;
     onSecondaryColorChange: (value: string) => void;
     onResetColors: () => void;
+    backgroundStyle: BackgroundStyle;
+    onBackgroundStyleChange: (value: BackgroundStyle) => void;
     onExportSets: () => void;
     onImportSets: (file: File) => void;
     setCount: number;
@@ -40,6 +49,8 @@ export default function SettingsModal({
     onAccentColorChange,
     onSecondaryColorChange,
     onResetColors,
+    backgroundStyle,
+    onBackgroundStyleChange,
     onExportSets,
     onImportSets,
     setCount,
@@ -126,6 +137,23 @@ export default function SettingsModal({
                             />
                             <span className="section-label mb-0" style={{ letterSpacing: '0.04em' }}>Used for confirm / assigned states</span>
                         </div>
+
+                        <p className="section-label mt-4">Background</p>
+                        <div className="d-flex align-items-center gap-2 flex-wrap">
+                            {BACKGROUND_OPTIONS.map((opt) => (
+                                <button
+                                    key={opt.value}
+                                    type="button"
+                                    className={`btn btn-sm ${backgroundStyle === opt.value ? 'btn-primary' : 'btn-outline-secondary'}`}
+                                    onClick={() => onBackgroundStyleChange(opt.value)}
+                                >
+                                    {opt.label}
+                                </button>
+                            ))}
+                        </div>
+                        <p className="section-label mb-0 mt-2" style={{ letterSpacing: '0.04em', textTransform: 'none' }}>
+                            Les fonds animés utilisent ta couleur d&apos;accent. S&apos;applique aussi à ViseAim.
+                        </p>
 
                         <hr className="my-4" style={{ borderColor: 'var(--line)' }} />
 

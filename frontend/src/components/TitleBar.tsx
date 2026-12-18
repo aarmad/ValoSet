@@ -81,30 +81,31 @@ export default function TitleBar({ onOpenSettings, onTogglePanels, panelsOpen, v
     return (
         <div className={styles.bar} data-tauri-drag-region>
             <div className={styles.brand} data-tauri-drag-region>
-                {/* Keep the real logo (black tile + white burst), but recolour the white
-                    burst to the current accent colour. An accent-coloured layer is blended
-                    over the logo with `multiply`: white burst × accent = accent, black tile
-                    × accent = black. `isolation` confines the blend to this logo only.
-                    --pulse is the accent, updated live by applyTheme. */}
+                {/* Just the burst glyph, filled with the accent colour — no dark tile
+                    around it. A luminance mask keeps the white burst (high luminance) and
+                    drops the dark tile (low luminance → transparent); the kept shape is
+                    painted with the accent (--pulse, updated live by applyTheme). */}
                 <span
                     role="img"
                     aria-label="ValoZone"
                     title="ValoZone"
-                    style={{ position: 'relative', display: 'inline-block', width: 18, height: 18, marginRight: 8, isolation: 'isolate' }}
-                >
-                    <img src="/logo.png" width={18} height={18} alt="" style={{ display: 'block', borderRadius: 4 }} />
-                    <span
-                        aria-hidden
-                        style={{
-                            position: 'absolute',
-                            inset: 0,
-                            borderRadius: 4,
-                            backgroundColor: 'var(--pulse, #ff4655)',
-                            mixBlendMode: 'multiply',
-                            pointerEvents: 'none',
-                        }}
-                    />
-                </span>
+                    style={{
+                        display: 'inline-block',
+                        width: 18,
+                        height: 18,
+                        marginRight: 8,
+                        backgroundColor: 'var(--pulse, #ff4655)',
+                        WebkitMaskImage: 'url(/logo.png)',
+                        maskImage: 'url(/logo.png)',
+                        WebkitMaskSize: 'contain',
+                        maskSize: 'contain',
+                        WebkitMaskRepeat: 'no-repeat',
+                        maskRepeat: 'no-repeat',
+                        WebkitMaskPosition: 'center',
+                        maskPosition: 'center',
+                        maskMode: 'luminance',
+                    }}
+                />
                 <span className={styles.word}>ValoZone</span>
             </div>
 

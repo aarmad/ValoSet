@@ -8,6 +8,15 @@
     -webkit-user-select: none;
 }
 
+/* When an animated background is active, make the title bar glass so the moving
+   background shows through the top bar too (logo, tabs, window controls). */
+:global(html[data-bg="gradient"]) .bar,
+:global(html[data-bg="topo"]) .bar {
+    background: color-mix(in srgb, var(--void) 55%, transparent);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+}
+
 .brand {
     display: flex;
     align-items: center;

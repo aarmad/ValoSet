@@ -175,27 +175,62 @@ body:not(.dark-mode) .box{background:rgba(244,244,240,.9)}
 
 /* ===== ValoZone DA override — match the host app's tactical HUD look ===== */
 @font-face{font-family:"Minecraftia";src:url("/fonts/minecraftia.ttf") format("truetype");font-display:swap}
-:root,body,body.dark-mode{
-  --bg:#0d151d; --text:#ede9e2; --text-muted:#8b9ba7; --mut:#8b9ba7; --text-rgb:237,233,226; --dot:transparent;
+/* ValoZone tactical theme — single dark identity (no light/dark toggle). These
+   tokens drive every rule below. Defined on :root so they apply with no theme
+   class at all, and the dark-mode class is never added. */
+:root{
   --accent:#ff4655; --red:#ff4655; --accent-2:#4fe3c1; --teal:#4fe3c1; --yel:#ffc21a;
-  --glass-bg:rgba(24,36,46,.6); --glass-blur:blur(14px); --glass-border-in:inset 0 0 0 1px rgba(255,255,255,.04);
-  --border-thick:1px solid #2a3b48; --shadow-hard:0 2px 14px rgba(0,0,0,.45);
-  --nested:rgba(255,255,255,.035); --grid:rgba(255,255,255,.06);
-  --radius:10px;
   --font-pixel:"Minecraftia",ui-monospace,monospace;
+  --radius:10px; --dot:transparent; --glass-blur:blur(14px);
+  --border-thick:1px solid var(--line); --onaccent:#0d151d;
+  --bg:#0b1218; --text:#ede9e2; --text-muted:#8b9ba7; --mut:#8b9ba7; --text-rgb:237,233,226;
+  --panel:rgba(20,30,40,.6); --glass-bg:rgba(24,36,46,.6);
+  --glass-border-in:inset 0 0 0 1px rgba(255,255,255,.04); --shadow-hard:0 2px 14px rgba(0,0,0,.45);
+  --nested:rgba(255,255,255,.035); --grid:rgba(255,255,255,.06);
+  --line:#2a3b48; --fill:rgba(255,255,255,.045); --hover:#1f2d38;
 }
-html{background:#0b1218}
-/* Flat matte steel plate + a faint fractal-noise texture. A wide dark radial
-   gradient bands badly on most panels, so instead we keep the base nearly flat
-   and dither it with subtle noise — clean, no horizontal banding. */
+html{background:var(--bg)}
+/* Flat matte steel plate + a faint fractal-noise texture (no banding). */
 body{
-  background-color:#0b1218 !important;
+  background-color:var(--bg) !important;
   background-image:
-    radial-gradient(160% 110% at 50% -15%, rgba(31,47,63,.22) 0%, rgba(11,18,24,0) 50%),
+    radial-gradient(160% 110% at 50% -15%, rgba(127,147,163,.14) 0%, rgba(127,147,163,0) 50%),
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E") !important;
   background-size:auto, 180px 180px !important;
   background-attachment:fixed, fixed !important;
 }
+/* Animated backgrounds — a fixed layer behind all content, toggled by the ?bg=
+   param the host app passes (body.bg-gradient / body.bg-topo). Both tint with the
+   accent + secondary so they follow the chosen accent.
+   • gradient: soft drifting aurora blobs.
+   • topo: the real topographic-contour video, recoloured by multiply (white lines
+     take the accent→secondary gradient, everything else stays dark). */
+.bgfx{ position:fixed; inset:0; z-index:-1; pointer-events:none; overflow:hidden; display:none; background:var(--bg); }
+body.bg-gradient .bgfx, body.bg-topo .bgfx{ display:block; }
+/* Let the fixed bg layer (z-index:-1) show through: drop the body's opaque plate. */
+body.bg-gradient, body.bg-topo{ background:transparent !important; }
+.bgfx-grad{ position:absolute; inset:-20%; }
+.bgfx-video{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:none; }
+/* Aurora gradient */
+body.bg-gradient .bgfx-grad{
+  background:
+    radial-gradient(42% 42% at 22% 28%, color-mix(in srgb,var(--accent) 60%,transparent), transparent 70%),
+    radial-gradient(40% 40% at 80% 24%, color-mix(in srgb,var(--accent-2) 48%,transparent), transparent 70%),
+    radial-gradient(48% 48% at 62% 82%, color-mix(in srgb,var(--accent) 42%,transparent), transparent 72%),
+    radial-gradient(40% 40% at 12% 80%, color-mix(in srgb,var(--accent-2) 36%,transparent), transparent 72%);
+  filter: blur(42px) saturate(1.15);
+  opacity:.55; animation: aim-aurora 28s ease-in-out infinite alternate;
+}
+@keyframes aim-aurora{
+  0%{ transform: translate3d(-3%,-2%,0) scale(1.05) rotate(0deg); }
+  50%{ transform: translate3d(3%,2%,0) scale(1.15) rotate(4deg); }
+  100%{ transform: translate3d(-2%,3%,0) scale(1.08) rotate(-3deg); }
+}
+/* Topographic video, recoloured */
+body.bg-topo .bgfx{ background:#05080b; }
+body.bg-topo .bgfx-grad{ background:linear-gradient(130deg, var(--accent), var(--accent-2)); opacity:.9; }
+body.bg-topo .bgfx-video{ display:block; mix-blend-mode:multiply; opacity:.85; }
+@media (prefers-reduced-motion:reduce){ body.bg-gradient .bgfx-grad{ animation:none; } }
 /* — Minecraftia pixel font across the whole UI chrome (brand identity): logo,
    all titles, nav, buttons, labels, tags, chips. Long body copy stays sans so
    the paragraphs and notes remain legible. — */
@@ -213,14 +248,14 @@ h3{font-size:14px;letter-spacing:.03em;text-transform:uppercase;line-height:1.3}
 .drill h3{font-size:12.5px}
 
 /* — Action buttons: ValoZone red fill, pixel label, no brutalist offset. — */
-.btn{background:var(--accent) !important;color:#0d151d !important;border:1px solid var(--accent) !important;
+.btn{background:var(--accent) !important;color:var(--onaccent) !important;border:1px solid var(--accent) !important;
   box-shadow:none !important;border-radius:8px;letter-spacing:.05em}
 .btn:hover{filter:brightness(1.08);transform:translateY(-1px)}
-.btn.ghost{background:transparent !important;color:var(--text) !important;border:1px solid #2a3b48 !important}
-.btn.ghost:hover{background:#1f2d38 !important;color:var(--text) !important;transform:none}
+.btn.ghost{background:transparent !important;color:var(--text) !important;border:1px solid var(--line) !important}
+.btn.ghost:hover{background:var(--hover) !important;color:var(--text) !important;transform:none}
 
 /* — Cards / panels: steel glass, consistent padding. — */
-.card,.box,.prog,.drill{background:rgba(20,30,40,.6) !important}
+.card,.box,.prog,.drill{background:var(--panel) !important}
 .card{padding:22px}
 /* Top row: equal heights so the sparse "Forme" card no longer looks half-empty. */
 .top3 .card{min-height:148px;display:flex;flex-direction:column}
@@ -230,20 +265,20 @@ h3{font-size:14px;letter-spacing:.03em;text-transform:uppercase;line-height:1.3}
 /* — Step chips: a quiet sequence, not a wall of hard outlined boxes. Soft fill,
    no border, a small coloured bullet per step (teal on the long program). — */
 .steps{gap:6px}
-.step{background:rgba(255,255,255,.045) !important;border:1px solid transparent !important;border-radius:6px;
+.step{background:var(--fill) !important;border:1px solid transparent !important;border-radius:6px;
   padding:4px 9px;color:var(--text-muted);font-size:9px;letter-spacing:.03em}
 .step b{color:var(--text);font-weight:700;margin-right:3px}
 .step::before{content:'';width:4px;height:4px;border-radius:50%;background:var(--accent);opacity:.65;margin-right:6px}
 .prog.long .step::before{background:var(--accent-2)}
 
 /* — Progress bars + tags: softer steel borders to match the app. — */
-.bar{border:1px solid #2a3b48;background:rgba(255,255,255,.04)}
+.bar{border:1px solid var(--line);background:var(--fill)}
 .rank,.tag{border-radius:5px}
-.chip{border-color:#2a3b48}
-.chip.on,.chip:hover{background:var(--accent) !important;border-color:var(--accent) !important;color:#0d151d !important}
+.chip{border-color:var(--line)}
+.chip.on,.chip:hover{background:var(--accent) !important;border-color:var(--accent) !important;color:var(--onaccent) !important}
 
-/* — Crosshair preview tile matches the dark game canvas (was light grey). — */
-#chprev{border:1px solid #2a3b48 !important;border-radius:8px}
+/* — Crosshair preview tile matches the dark game canvas (drawn dark in JS). — */
+#chprev{border:1px solid var(--line) !important;border-radius:8px}
 
 /* — In-game HUD uses the pixel brand font too, so the DA reaches the drills. — */
 #hud b,#hudTitle b,#hud span,#hudTitle{font-family:var(--font-pixel) !important;letter-spacing:.03em}
@@ -252,11 +287,15 @@ h3{font-size:14px;letter-spacing:.03em;text-transform:uppercase;line-height:1.3}
 /* — Crosshair settings: compact Valorant-style layout + code row. — */
 .ch-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px}
 .ch-code{display:flex;gap:8px;align-items:center;margin:4px 0 12px}
-.ch-code input{flex:1;font-family:var(--mono);font-size:11px;background:var(--nested);border:1px solid #2a3b48;border-radius:8px;padding:8px 10px;min-width:0}
+.ch-code input{flex:1;font-family:var(--mono);font-size:11px;background:var(--nested);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}
 .ch-sub{font-size:9px;letter-spacing:.12em;color:var(--text-muted);text-transform:uppercase;margin:12px 0 4px;font-family:var(--font-pixel)}
 </style>
 </head>
 <body>
+<div class="bgfx" aria-hidden="true">
+  <div class="bgfx-grad"></div>
+  <video class="bgfx-video" src="/bg/topo.mp4" autoplay muted loop playsinline></video>
+</div>
 <header>
   <div class="logo">VALO<span>AIM</span></div>
   <nav>
@@ -265,7 +304,6 @@ h3{font-size:14px;letter-spacing:.03em;text-transform:uppercase;line-height:1.3}
     <button data-tab="set">Réglages</button>
   </nav>
   <div id="sensinfo"></div>
-  <button id="themeBtn" title="Changer de thème"></button>
 </header>
 
 <main>
@@ -324,8 +362,7 @@ h3{font-size:14px;letter-spacing:.03em;text-transform:uppercase;line-height:1.3}
     <div class="set">
       <div class="card">
         <h2>Sensibilité & jeu</h2>
-        <div class="field"><label>Sensibilité Valorant<small>Celle de tes réglages en jeu</small></label><input type="number" step="0.001" min="0.01" data-k="sens"></div>
-        <div class="field"><label>DPI de la souris</label><input type="number" step="50" min="100" data-k="dpi"></div>
+        <div class="field"><label>Sensibilité Valorant<small>La même que dans tes réglages en jeu — c'est tout ce dont tu as besoin</small></label><input type="number" step="0.001" min="0.01" data-k="sens"></div>
         <div class="field"><label>FOV horizontal<small>Valorant = 103 (16:9)</small></label><input type="number" step="1" min="60" max="130" data-k="fov"></div>
         <div class="field"><label>Durée d'un exercice seul<small>Les programmes ont leurs propres durées</small></label><select data-k="dur" data-num><option value="30">30 s</option><option value="60">60 s</option><option value="90">90 s</option><option value="120">120 s</option></select></div>
         <div class="field"><label>Objectif quotidien<small>Minutes d'entraînement par jour</small></label><input type="number" step="1" min="1" data-k="goal"></div>
@@ -447,8 +484,8 @@ const DEF = {sens:0.4,dpi:800,fov:103,dur:60,goal:15,fps:0,scale:1,grid:true,sou
     colorId:4, custom:'#00ffff',
     outline:true, outlineOpacity:0.5, outlineThick:1,
     dot:false, dotThick:2, dotOpacity:1,
-    iShow:true, iThick:2, iLen:6, iVLen:0, iOffset:3, iOpacity:0.8,
-    oShow:false, oThick:2, oLen:2, oVLen:0, oOffset:10, oOpacity:0.35,
+    iShow:true, iThick:2, iLen:6, iVLen:0, iVOverride:false, iOffset:3, iOpacity:0.8,
+    oShow:false, oThick:2, oLen:2, oVLen:0, oVOverride:false, oOffset:10, oOpacity:0.35,
     raw:{}
   }};
 // Valorant colour palette (code key `c`, ids 0-7; 8 = custom via `u`).
@@ -603,11 +640,13 @@ function syncSettingsInputs(){
   if(cpy) cpy.onclick = async () => {
     const code = buildChCode(S().ch); codeInput.value = code;
     try{ await navigator.clipboard.writeText(code); }catch(e){ try{ codeInput.select(); document.execCommand('copy'); }catch(_){} }
-    const old = cpy.textContent; cpy.textContent = 'Copié ✓'; setTimeout(()=>{ cpy.textContent = old; }, 1200);
+    const old = cpy.textContent; cpy.textContent = 'Copié'; setTimeout(()=>{ cpy.textContent = old; }, 1200);
   };
   if(codeInput) codeInput.value = buildChCode(S().ch);
 })();
-function sensInfo(){ const s = S(), cm = 360/(s.sens*VALO_YAW)/s.dpi*2.54; $('#sensinfo').textContent = `Sens ${s.sens} · ${s.dpi} DPI · eDPI ${Math.round(s.sens*s.dpi)} · ${cm.toFixed(1)} cm/360`; }
+// Only the in-game Valorant sensitivity matters here — the aim math uses raw
+// mouse input, so the feel matches Valo with the same sens (no DPI needed).
+function sensInfo(){ $('#sensinfo').textContent = `Sens ${S().sens}`; }
 function streak(){
   const days = new Set(DB.sessions.map(s=>s.date)); const d = new Date();
   if(!days.has(dkey(d))) d.setDate(d.getDate()-1);
@@ -729,8 +768,24 @@ $('#chartMetric').onchange = e => { chartMetric = e.target.value; drawChart(); }
 $('#chartRange').onchange = () => drawChart();
 
 function cssVars(){ const s = getComputedStyle(document.body), g = k => s.getPropertyValue(k).trim(); return {mut:g('--text-muted'), grid:g('--grid'), teal:g('--teal'), red:g('--accent'), yel:g('--yel'), text:g('--text')}; }
-function applyTheme(){ const d = S().theme!=='light'; document.body.classList.toggle('dark-mode', d); $('#themeBtn').textContent = d ? '◐ Clair' : '◑ Sombre'; }
-$('#themeBtn').onclick = () => { S().theme = S().theme==='light' ? 'dark' : 'light'; saveSoon(); applyTheme(); renderAll(); };
+// Single dark ValoZone identity: no light/dark toggle. Ensure the base
+// "Industrial Glass" dark-mode class is never applied so our :root theme wins.
+function applyTheme(){ document.body.classList.remove('dark-mode'); applyHostTheme(); }
+// Follow the host app: accent/secondary colours + background style come in via
+// query params (?accent=&secondary=&bg=) so ViseAim matches the chosen accent.
+function applyHostTheme(){
+  try{
+    const q = new URLSearchParams(location.search);
+    const accent = q.get('accent'), secondary = q.get('secondary'), bg = q.get('bg');
+    const r = document.documentElement.style;
+    if(accent){ r.setProperty('--accent', accent); r.setProperty('--red', accent); }
+    if(secondary){ r.setProperty('--accent-2', secondary); r.setProperty('--teal', secondary); }
+    document.body.classList.remove('bg-gradient','bg-topo');
+    if(bg==='gradient') document.body.classList.add('bg-gradient');
+    else if(bg==='topo') document.body.classList.add('bg-topo');
+  }catch(e){}
+}
+applyHostTheme();
 function setupCanvas(c){ const dpr = devicePixelRatio||1, w = c.offsetWidth, h = c.offsetHeight; c.width = w*dpr; c.height = h*dpr; const x = c.getContext('2d'); x.scale(dpr,dpr); x.clearRect(0,0,w,h); return [x,w,h]; }
 function lineChart(c, N, series, ref, fmtFn, empty){
   if(!c.offsetWidth) return;
@@ -880,10 +935,15 @@ function chLines(rects, cx, cy, thickPx, lenPx, vlenPx, gapPx, op){
 function drawCH(c,cx,cy,ch,sc){
   cx = Math.round(cx); cy = Math.round(cy);
   const U = 2*sc, T = sc, col = chColor(ch), rects = [];
+  // Vertical length only differs from horizontal when the override flag (0g/1g)
+  // is set; otherwise Valorant uses the horizontal length for both axes. A real
+  // 0 (override on) hides that axis — so never fall back with `||`.
+  const iV = ch.iVOverride ? ch.iVLen : ch.iLen;
+  const oV = ch.oVOverride ? ch.oVLen : ch.oLen;
   if(ch.iShow!==false)
-    chLines(rects, cx, cy, ch.iThick*T, ch.iLen*U, (ch.iVLen||ch.iLen)*U, ch.iOffset*U, ch.iOpacity==null?1:ch.iOpacity);
+    chLines(rects, cx, cy, ch.iThick*T, ch.iLen*U, iV*U, ch.iOffset*U, ch.iOpacity==null?1:ch.iOpacity);
   if(ch.oShow)
-    chLines(rects, cx, cy, ch.oThick*T, ch.oLen*U, (ch.oVLen||ch.oLen)*U, ch.oOffset*U, ch.oOpacity==null?1:ch.oOpacity);
+    chLines(rects, cx, cy, ch.oThick*T, ch.oLen*U, oV*U, ch.oOffset*U, ch.oOpacity==null?1:ch.oOpacity);
   if(ch.dot){ const dt = Math.max(1,Math.round(ch.dotThick*T)), dh = Math.floor(dt/2); rects.push([cx-dh,cy-dh,dt,dt, ch.dotOpacity==null?1:ch.dotOpacity]); }
   if(ch.outline){
     const ot = Math.max(1, Math.round((ch.outlineThick||1)*T));
@@ -910,12 +970,14 @@ function applyChKey(ch, key, val){
     case '0t': ch.iThick = n; break;
     case '0l': ch.iLen = n; break;
     case '0v': ch.iVLen = n; break;
+    case '0g': ch.iVOverride = val==='1'; break;   // inner: use separate vertical length
     case '0o': ch.iOffset = n; break;
     case '0a': ch.iOpacity = n; break;
     case '1b': ch.oShow = val==='1'; break;
     case '1t': ch.oThick = n; break;
     case '1l': ch.oLen = n; break;
     case '1v': ch.oVLen = n; break;
+    case '1g': ch.oVOverride = val==='1'; break;   // outer: use separate vertical length
     case '1o': ch.oOffset = n; break;
     case '1a': ch.oOpacity = n; break;
     default: ch.raw[key] = val;
@@ -924,16 +986,26 @@ function applyChKey(ch, key, val){
 // Valorant's own defaults for keys a code omits (so imports are faithful even
 // when short): white, outlines on, inner + outer lines on.
 const VALO_CH_DEFAULT = {colorId:0, custom:'#ffffff', outline:true, outlineOpacity:0.5, outlineThick:1,
-  dot:false, dotThick:2, dotOpacity:1, iShow:true, iThick:2, iLen:6, iVLen:0, iOffset:3, iOpacity:0.8,
-  oShow:true, oThick:2, oLen:2, oVLen:0, oOffset:10, oOpacity:0.35};
+  dot:false, dotThick:2, dotOpacity:1,
+  iShow:true, iThick:2, iLen:6, iVLen:0, iVOverride:false, iOffset:3, iOpacity:0.8,
+  oShow:true, oThick:2, oLen:2, oVLen:0, oVOverride:false, oOffset:10, oOpacity:0.35};
 function parseChCode(str){
-  const parts = String(str||'').trim().split(';');
+  // Tolerant: strip whitespace/empty tokens, isolate the primary (P) section even
+  // behind a prefix like "0;s;1;P;…", and if there is no section marker at all,
+  // treat the whole thing as primary (dropping a leading lone version token).
+  const toks = String(str||'').trim().split(';').map(t => t.trim()).filter(t => t.length);
   const ch = Object.assign({}, VALO_CH_DEFAULT, {raw:{}});
-  let sect = null;
-  for(let i=0;i<parts.length;i++){
-    const tok = parts[i];
-    if(tok==='P'||tok==='A'||tok==='S'){ sect = tok; continue; }
-    if(sect==='P'){ const key = tok, val = parts[++i]; if(val!==undefined) applyChKey(ch, key, val); }
+  let start = toks.indexOf('P');
+  let end = toks.length;
+  if(start === -1){
+    start = (toks[0] === '0') ? 1 : 0;
+  } else {
+    start += 1;
+    for(let j = start; j < toks.length; j++){ if(toks[j] === 'A' || toks[j] === 'S'){ end = j; break; } }
+  }
+  for(let i = start; i < end; i++){
+    const key = toks[i], val = toks[++i];
+    if(val !== undefined) applyChKey(ch, key, val);
   }
   return ch;
 }
@@ -942,8 +1014,8 @@ function buildChCode(ch){
   if(ch.colorId===8){ p('c',8); p('u',(ch.custom||'#ffffff').replace('#','').toUpperCase()); } else p('c', ch.colorId);
   p('h', ch.outline?'1':'0'); if(ch.outline){ p('o', rnd(ch.outlineOpacity)); p('t', ch.outlineThick); }
   if(ch.dot){ p('d','1'); p('z', ch.dotThick); p('a', rnd(ch.dotOpacity)); }
-  p('0b', ch.iShow?'1':'0'); p('0t', ch.iThick); p('0l', ch.iLen); if(ch.iVLen) p('0v', ch.iVLen); p('0o', ch.iOffset); p('0a', rnd(ch.iOpacity));
-  p('1b', ch.oShow?'1':'0'); if(ch.oShow){ p('1t', ch.oThick); p('1l', ch.oLen); if(ch.oVLen) p('1v', ch.oVLen); p('1o', ch.oOffset); p('1a', rnd(ch.oOpacity)); }
+  p('0b', ch.iShow?'1':'0'); p('0t', ch.iThick); p('0l', ch.iLen); if(ch.iVOverride){ p('0v', ch.iVLen); p('0g','1'); } p('0o', ch.iOffset); p('0a', rnd(ch.iOpacity));
+  p('1b', ch.oShow?'1':'0'); if(ch.oShow){ p('1t', ch.oThick); p('1l', ch.oLen); if(ch.oVOverride){ p('1v', ch.oVLen); p('1g','1'); } p('1o', ch.oOffset); p('1a', rnd(ch.oOpacity)); }
   for(const k in (ch.raw||{})) p(k, ch.raw[k]);
   return o.join(';');
 }
@@ -962,14 +1034,18 @@ function draw(){
 
 /* son */
 let AC = null;
-function blip(f){ if(!S().sound) return; try{ AC = AC || new AudioContext(); const o = AC.createOscillator(), g = AC.createGain(); o.frequency.value = f||1150; g.gain.setValueAtTime(.07,AC.currentTime); g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+.06); o.connect(g).connect(AC.destination); o.start(); o.stop(AC.currentTime+.07); }catch(e){} }
+function blip(f, type){ if(!S().sound) return; try{ AC = AC || new AudioContext(); const o = AC.createOscillator(), g = AC.createGain(); o.type = type || 'sine'; o.frequency.value = f||1150; g.gain.setValueAtTime(.07,AC.currentTime); g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+.06); o.connect(g).connect(AC.destination); o.start(); o.stop(AC.currentTime+.07); }catch(e){} }
+// A distinct hit sound per exercise type (category), so each drill feels different:
+// flick = low punchy triangle, micro = bright sine, react = sharp square ping.
+const HIT_SND = { flick:{f:760,type:'triangle'}, micro:{f:1245,type:'sine'}, react:{f:1680,type:'square'}, _:{f:1150,type:'sine'} };
+function hitSound(){ const D = DRILLS[G.mode], s = (D && HIT_SND[D.cat]) || HIT_SND._; blip(s.f, s.type); }
 function msg(t){ const e = $('#cmsg'); e.textContent = t; e.classList.remove('show'); void e.offsetWidth; e.classList.add('show'); }
 
 /* ================= logique des exercices ================= */
 function shootTargets(onKill){
   G.shots++; let hi = -1, ba = 1e9;
   G.targets.forEach((t,i)=>{ const [a,L] = aimAng(t); if(a < Math.asin(Math.min(1,t.r/L)) && a < ba){ ba = a; hi = i; } });
-  if(hi>=0){ G.hits++; G.kills++; G.points += 100; blip(); onKill(hi); return true; }
+  if(hi>=0){ G.hits++; G.kills++; G.points += 100; hitSound(); onKill(hi); return true; }
   G.points = Math.max(0, G.points-50); return false;
 }
 const IMPL = {
@@ -1039,7 +1115,7 @@ const IMPL = {
     shoot(ts){
       if(G.state==='wait'){ G.early++; msg('Trop tôt !'); G.next = G.t+rand(.9,2.4); return; }
       G.shots++;
-      if(isOn(G.targets[0])){ G.hits++; const rt = Math.max(0,ts-G.appear); G.rts.push(rt); blip(); this.next(Math.round(rt)+' ms'); }
+      if(isOn(G.targets[0])){ G.hits++; const rt = Math.max(0,ts-G.appear); G.rts.push(rt); hitSound(); this.next(Math.round(rt)+' ms'); }
     },
     next(m){ G.targets = []; G.reps++; if(m) msg(m); if(G.reps>=this.REPS) finish(); else { G.state = 'wait'; G.next = G.t+rand(.9,2.4); } },
     pause(){ if(G.state==='show'){ G.targets = []; G.state = 'wait'; } G.next = G.t+rand(.9,2.4); },

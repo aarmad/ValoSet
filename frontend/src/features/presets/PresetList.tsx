@@ -3,6 +3,7 @@ import { Preset, Agent } from '@/lib/types';
 import Dropdown from 'react-bootstrap/Dropdown';
 import Collapse from 'react-bootstrap/Collapse';
 import React, { useState } from 'react';
+import { IconChevron } from '@/components/icons';
 
 type PresetListProps = {
     presets: Preset[];
@@ -56,21 +57,15 @@ export default function PresetList({ presets, selectedPreset, onPresetSelect, on
 
     const [expandedPresets, setExpandedPresets] = useState<Set<string>>(new Set());
 
-    // Drag-to-reorder state for the top-level presets.
-    const [dragUuid, setDragUuid] = useState<string | null>(null);
-    const [overUuid, setOverUuid] = useState<string | null>(null);
-
-    const handleDrop = (targetUuid: string) => {
-        if (!dragUuid || dragUuid === targetUuid) { setDragUuid(null); setOverUuid(null); return; }
+    // Reorder a top-level preset up/down with arrow buttons (reliable in the
+    // Tauri webview, where HTML5 drag-and-drop is unreliable).
+    const movePreset = (uuid: string, dir: -1 | 1) => {
         const order = topLevelPresets.map(p => p.uuid);
-        const from = order.indexOf(dragUuid);
-        const to = order.indexOf(targetUuid);
-        if (from < 0 || to < 0 || from === to) { setDragUuid(null); setOverUuid(null); return; }
-        order.splice(from, 1);
-        order.splice(to, 0, dragUuid);
+        const i = order.indexOf(uuid);
+        const j = i + dir;
+        if (i < 0 || j < 0 || j >= order.length) return;
+        [order[i], order[j]] = [order[j], order[i]];
         onReorder(order);
-        setDragUuid(null);
-        setOverUuid(null);
     };
 
     const toggleExpanded = (presetId: string) => {
@@ -100,29 +95,35 @@ export default function PresetList({ presets, selectedPreset, onPresetSelect, on
                 <p className="empty-note">No presets saved yet. Use <strong>+ New</strong> above to build one from your current loadout.</p>
             ) : (
                 <div className="list-group">
-                    {topLevelPresets.map((preset) => (
+                    {topLevelPresets.map((preset, idx) => (
                         <React.Fragment key={preset.uuid}>
                             <div
                                 className={`list-group-item d-flex justify-content-between align-items-center ${selectedPreset?.uuid === preset.uuid ? 'active' : ''}`}
-                                onDragOver={(e) => { if (dragUuid) { e.preventDefault(); setOverUuid(preset.uuid); } }}
-                                onDragLeave={() => setOverUuid(prev => (prev === preset.uuid ? null : prev))}
-                                onDrop={(e) => { e.preventDefault(); handleDrop(preset.uuid); }}
-                                style={{
-                                    opacity: dragUuid === preset.uuid ? 0.4 : 1,
-                                    boxShadow: overUuid === preset.uuid && dragUuid !== preset.uuid ? 'inset 0 2px 0 0 var(--pulse, #ff4655)' : undefined,
-                                }}
                             >
                                 <div className="d-flex align-items-center flex-grow-1 overflow-hidden" style={{ cursor: 'pointer' }}>
-                                    <span
-                                        draggable
-                                        onDragStart={(e) => { setDragUuid(preset.uuid); e.dataTransfer.effectAllowed = 'move'; }}
-                                        onDragEnd={() => { setDragUuid(null); setOverUuid(null); }}
-                                        onClick={(e) => e.stopPropagation()}
-                                        title="Déplacer"
-                                        aria-label="Déplacer le preset"
-                                        style={{ cursor: 'grab', marginRight: 8, flexShrink: 0, opacity: 0.55, lineHeight: 1, userSelect: 'none' }}
-                                    >
-                                        ⠿
+                                    <span className="d-inline-flex flex-column flex-shrink-0" style={{ marginRight: 8, gap: 2 }} onClick={(e) => e.stopPropagation()}>
+                                        <button
+                                            type="button"
+                                            className="btn btn-link p-0 text-reset d-inline-flex"
+                                            title="Monter"
+                                            aria-label="Monter le preset"
+                                            disabled={idx === 0}
+                                            onClick={() => movePreset(preset.uuid, -1)}
+                                            style={{ lineHeight: 0, opacity: idx === 0 ? 0.25 : 0.7 }}
+                                        >
+                                            <IconChevron size={11} style={{ transform: 'rotate(180deg)' }} />
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className="btn btn-link p-0 text-reset d-inline-flex"
+                                            title="Descendre"
+                                            aria-label="Descendre le preset"
+                                            disabled={idx === topLevelPresets.length - 1}
+                                            onClick={() => movePreset(preset.uuid, 1)}
+                                            style={{ lineHeight: 0, opacity: idx === topLevelPresets.length - 1 ? 0.25 : 0.7 }}
+                                        >
+                                            <IconChevron size={11} />
+                                        </button>
                                     </span>
                                     {childrenByParent[preset.uuid]?.length > 0 && (
                                         <span
@@ -130,13 +131,13 @@ export default function PresetList({ presets, selectedPreset, onPresetSelect, on
                                             style={{
                                                 cursor: 'pointer',
                                                 transition: 'transform 0.2s ease',
-                                                transform: expandedPresets.has(preset.uuid) ? 'rotate(90deg)' : 'rotate(0deg)',
+                                                transform: expandedPresets.has(preset.uuid) ? 'rotate(0deg)' : 'rotate(-90deg)',
                                                 display: 'inline-flex',
                                                 marginRight: '8px',
                                                 flexShrink: 0
                                             }}
                                         >
-                                            ▸
+                                            <IconChevron size={12} />
                                         </span>
                                     )}
                                     <div className="flex-grow-1 overflow-hidden" onClick={() => onPresetSelect(preset)}>

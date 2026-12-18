@@ -57,6 +57,61 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Animated backgrounds — rendered by the <BackgroundFX> layer (.bgfx), toggled by
+   data-bg on <html> (from the Background setting). Both tint with the accent
+   (--pulse) + secondary (--signal) so they follow the chosen accent.
+   • gradient: soft drifting aurora blobs.
+   • topo: the real topographic-contour video, recoloured by multiply (white lines
+     take the accent→secondary gradient, everything else stays dark). */
+.bgfx { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; display: none; background: var(--void); }
+html[data-bg="gradient"] .bgfx,
+html[data-bg="topo"] .bgfx { display: block; }
+/* Let the fixed layer (z-index:-1) show through: drop the body's opaque plate. */
+html[data-bg="gradient"] body,
+html[data-bg="topo"] body { background: transparent; }
+
+.bgfx-grad { position: absolute; inset: -20%; }
+.bgfx-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: none; }
+
+/* Aurora gradient */
+html[data-bg="gradient"] .bgfx-grad {
+  background:
+    radial-gradient(42% 42% at 22% 28%, color-mix(in srgb, var(--pulse) 60%, transparent), transparent 70%),
+    radial-gradient(40% 40% at 80% 24%, color-mix(in srgb, var(--signal) 48%, transparent), transparent 70%),
+    radial-gradient(48% 48% at 62% 82%, color-mix(in srgb, var(--pulse) 42%, transparent), transparent 72%),
+    radial-gradient(40% 40% at 12% 80%, color-mix(in srgb, var(--signal) 36%, transparent), transparent 72%);
+  filter: blur(42px) saturate(1.15);
+  opacity: 0.55;
+  animation: bg-aurora 28s ease-in-out infinite alternate;
+}
+@keyframes bg-aurora {
+  0% { transform: translate3d(-3%, -2%, 0) scale(1.05) rotate(0deg); }
+  50% { transform: translate3d(3%, 2%, 0) scale(1.15) rotate(4deg); }
+  100% { transform: translate3d(-2%, 3%, 0) scale(1.08) rotate(-3deg); }
+}
+
+/* Topographic video, recoloured */
+html[data-bg="topo"] .bgfx { background: #05080b; }
+html[data-bg="topo"] .bgfx-grad { background: linear-gradient(130deg, var(--pulse), var(--signal)); opacity: 0.9; }
+html[data-bg="topo"] .bgfx-video { display: block; mix-blend-mode: multiply; opacity: 0.85; }
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-bg="gradient"] .bgfx-grad { animation: none; }
+}
+
+/* Glass surfaces when an animated background is active, so it shows through the
+   title bar and the windows/panels instead of being hidden behind solid plates. */
+html[data-bg="gradient"] .panel,
+html[data-bg="topo"] .panel { background: color-mix(in srgb, var(--steel) 62%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+html[data-bg="gradient"] .card,
+html[data-bg="topo"] .card { --bs-card-bg: color-mix(in srgb, var(--steel) 60%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+html[data-bg="gradient"] .scrollable-col,
+html[data-bg="topo"] .scrollable-col { background: transparent; }
+html[data-bg="gradient"] .app-footer,
+html[data-bg="topo"] .app-footer { background: color-mix(in srgb, var(--steel) 55%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+html[data-bg="gradient"] .aim-frame,
+html[data-bg="topo"] .aim-frame { background: transparent; }
+
 main {
   flex: 1;
   display: flex;
