@@ -105,3 +105,22 @@ export interface ContentTier {
     rank: number;
     displayIcon: string;
 }
+
+export interface StoreDailyOffer {
+    SkinLevelId: string;
+    Cost: number;
+}
+
+export interface StoreNightMarketOffer {
+    SkinLevelId: string;
+    Cost: number;
+    DiscountCost: number;
+    DiscountPercent: number;
+}
+
+export interface StoreResponse {
+    Daily: StoreDailyOffer[];
+    DailyRemainingSeconds: number;
+    NightMarket: StoreNightMarketOffer[];
+    NightMarketRemainingSeconds: number;
+}

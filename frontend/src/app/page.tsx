@@ -11,6 +11,7 @@ import ErrorModal from '@/components/ErrorModal';
 import Toast from '@/components/Toast';
 import SettingsModal from '@/components/SettingsModal';
 import BackgroundFX from '@/components/BackgroundFX';
+import BoutiqueView from '@/features/store/BoutiqueView';
 import ConfirmationModal from '@/components/ConfirmationModal';
 import UnsavedChangesModal from '@/components/UnsavedChangesModal';
 import { getPlayerLoadout, getPresets } from '@/services/api';
@@ -361,6 +362,8 @@ export default function Home() {
                         className="aim-frame"
                         allow="fullscreen; pointer-lock"
                     />
+                ) : view === "store" ? (
+                    <BoutiqueView />
                 ) : (
                 <div className="app-layout">
                     <div className="app-layout-main mb-3 scrollable-col">
