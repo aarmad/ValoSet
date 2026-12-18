@@ -39,6 +39,22 @@ function CloseIcon() {
     );
 }
 
+function FullscreenIcon() {
+    return (
+        <svg viewBox="0 0 10 10" fill="none" aria-hidden="true">
+            <path d="M1 3.5V1h2.5M6.5 1H9v2.5M9 6.5V9H6.5M3.5 9H1V6.5" stroke="currentColor" strokeWidth="1" strokeLinecap="round" />
+        </svg>
+    );
+}
+
+function ExitFullscreenIcon() {
+    return (
+        <svg viewBox="0 0 10 10" fill="none" aria-hidden="true">
+            <path d="M3.5 1v2.5H1M9 3.5H6.5V1M6.5 9V6.5H9M1 6.5h2.5V9" stroke="currentColor" strokeWidth="1" strokeLinecap="round" />
+        </svg>
+    );
+}
+
 export type AppView = "loadout" | "aim" | "store";
 
 type TitleBarProps = {
@@ -51,20 +67,54 @@ type TitleBarProps = {
 
 export default function TitleBar({ onOpenSettings, onTogglePanels, panelsOpen, view, onViewChange }: TitleBarProps) {
     const [isMaximized, setIsMaximized] = useState(false);
+    const [isFullscreen, setIsFullscreen] = useState(false);
 
     useEffect(() => {
         const win = getCurrentWindow();
         let unlisten: (() => void) | undefined;
 
         win.isMaximized().then(setIsMaximized);
+        win.isFullscreen().then(setIsFullscreen);
         win.onResized(() => {
             win.isMaximized().then(setIsMaximized);
+            win.isFullscreen().then(setIsFullscreen);
         }).then((fn) => {
             unlisten = fn;
         });
 
         return () => unlisten?.();
     }, []);
+
+    const toggleFullscreen = useCallback(async () => {
+        const win = getCurrentWindow();
+        const next = !(await win.isFullscreen());
+        await win.setFullscreen(next);
+        setIsFullscreen(next);
+    }, []);
+
+    // Press F to toggle fullscreen, Escape to leave it — but never while typing
+    // in a field (search box, text input, etc.).
+    useEffect(() => {
+        const isTyping = (el: EventTarget | null) => {
+            const node = el as HTMLElement | null;
+            if (!node) return false;
+            const tag = node.tagName;
+            return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || node.isContentEditable;
+        };
+        const onKey = (e: KeyboardEvent) => {
+            if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+            if ((e.key === "f" || e.key === "F") && !isTyping(e.target)) {
+                e.preventDefault();
+                toggleFullscreen();
+            } else if (e.key === "Escape") {
+                getCurrentWindow().isFullscreen().then((fs) => {
+                    if (fs) { getCurrentWindow().setFullscreen(false); setIsFullscreen(false); }
+                });
+            }
+        };
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+    }, [toggleFullscreen]);
 
     const handleMinimize = useCallback(() => {
         getCurrentWindow().minimize();
@@ -160,6 +210,16 @@ export default function TitleBar({ onOpenSettings, onTogglePanels, panelsOpen, v
                         <IconGear size={15} style={{ width: 15, height: 15 }} />
                     </button>
                 )}
+                <button
+                    type="button"
+                    className={`${styles.winBtn}${isFullscreen ? ` ${styles.active}` : ""}`}
+                    onClick={toggleFullscreen}
+                    aria-label={isFullscreen ? "Quitter le plein écran" : "Plein écran"}
+                    aria-pressed={isFullscreen}
+                    title={isFullscreen ? "Quitter le plein écran (F / Échap)" : "Plein écran (F)"}
+                >
+                    {isFullscreen ? <ExitFullscreenIcon /> : <FullscreenIcon />}
+                </button>
                 <button type="button" className={styles.winBtn} onClick={handleMinimize} aria-label="Minimize">
                     <MinimizeIcon />
                 </button>
