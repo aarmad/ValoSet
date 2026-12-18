@@ -858,6 +858,18 @@ $('#fileImport').onchange = async e => {
 };
 $('#btnReset').onclick = () => { if(confirm('Effacer tout l\'historique ? (les réglages sont gardés, une sauvegarde du jour reste dans le dossier)')){ DB.sessions = []; DB.programs = []; save(); renderAll(); } };
 document.addEventListener('keydown', e => { if(e.key==='F11'){ e.preventDefault(); if(HOST) HOST.postMessage('fullscreen'); else if(!document.fullscreenElement) document.documentElement.requestFullscreen().catch(()=>{}); else document.exitFullscreen(); } });
+// When embedded as an iframe in the ValoZone app, let "F" / Escape drive the
+// host window's fullscreen too (the parent owns the native window). Ignore it
+// while typing in a field.
+(function(){
+  if(window.parent === window) return; // standalone: nothing to forward
+  const typing = el => { if(!el) return false; const t = el.tagName; return t==='INPUT'||t==='TEXTAREA'||t==='SELECT'||el.isContentEditable; };
+  document.addEventListener('keydown', e => {
+    if(e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if((e.key==='f'||e.key==='F') && !typing(e.target)){ e.preventDefault(); window.parent.postMessage({type:'valozone-fullscreen', action:'toggle'}, '*'); }
+    else if(e.key==='Escape'){ window.parent.postMessage({type:'valozone-fullscreen', action:'exit'}, '*'); }
+  });
+})();
 
 /* ================= moteur 3D léger ================= */
 const cv = $('#cv'), ctx = cv.getContext('2d',{alpha:false,desynchronized:true});

@@ -116,6 +116,24 @@ export default function TitleBar({ onOpenSettings, onTogglePanels, panelsOpen, v
         return () => window.removeEventListener("keydown", onKey);
     }, [toggleFullscreen]);
 
+    // ViseAim runs in an iframe; keystrokes there don't reach this window, so it
+    // forwards fullscreen intents as messages.
+    useEffect(() => {
+        const onMessage = (e: MessageEvent) => {
+            const d = e.data;
+            if (!d || typeof d !== "object" || d.type !== "valozone-fullscreen") return;
+            if (d.action === "exit") {
+                getCurrentWindow().isFullscreen().then((fs) => {
+                    if (fs) { getCurrentWindow().setFullscreen(false); setIsFullscreen(false); }
+                });
+            } else {
+                toggleFullscreen();
+            }
+        };
+        window.addEventListener("message", onMessage);
+        return () => window.removeEventListener("message", onMessage);
+    }, [toggleFullscreen]);
+
     const handleMinimize = useCallback(() => {
         getCurrentWindow().minimize();
     }, []);
