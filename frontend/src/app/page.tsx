@@ -32,8 +32,7 @@ export default function Home() {
     // Presets column + agent-assigner are hidden by default so the weapon
     // collection gets the full width; the title-bar toggle reveals them.
     const [showPanels, setShowPanels] = useState(false);
-    // Which view fills the main area: the loadout collection, or the embedded
-    // ValoAim aim-trainer (public/aim/index.html).
+    // Which view fills the main area: the loadout collection or the Boutique.
     const [view, setView] = useState<AppView>('loadout');
     const [isLoading, setIsLoading] = useState(true);
     const [loadingMessage, setLoadingMessage] = useState('Loading application data...');
@@ -355,14 +354,7 @@ export default function Home() {
                 onViewChange={setView}
             />
             <main className="container-fluid pt-4 pb-4">
-                {view === "aim" ? (
-                    <iframe
-                        src={`/aim/index.html?accent=${encodeURIComponent(preferences.accentColor)}&secondary=${encodeURIComponent(preferences.secondaryColor)}&bg=${encodeURIComponent(preferences.backgroundStyle)}`}
-                        title="ValoAim"
-                        className="aim-frame"
-                        allow="fullscreen; pointer-lock"
-                    />
-                ) : view === "store" ? (
+                {view === "store" ? (
                     <BoutiqueView />
                 ) : (
                 <div className="app-layout">

@@ -152,7 +152,7 @@ export default function SettingsModal({
                             ))}
                         </div>
                         <p className="section-label mb-0 mt-2" style={{ letterSpacing: '0.04em', textTransform: 'none' }}>
-                            Les fonds animés utilisent ta couleur d&apos;accent. S&apos;applique aussi à ViseAim.
+                            Les fonds animés utilisent ta couleur d&apos;accent.
                         </p>
 
                         <hr className="my-4" style={{ borderColor: 'var(--line)' }} />

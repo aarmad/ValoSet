@@ -43,7 +43,7 @@
     color: var(--bone);
 }
 
-/* View tabs (Loadout / Aim) */
+/* View tabs (Loadout / Boutique) */
 .tabs {
     display: flex;
     align-items: stretch;
