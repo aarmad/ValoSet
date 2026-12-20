@@ -2,6 +2,7 @@ import Image from 'next/image';
 import { useData } from '@/context/DataContext';
 import { LoadoutItemV1, Weapon } from '@/lib/types';
 import { IconLink, IconReset, IconDice } from '@/components/icons';
+import { isRandomFavorite } from '@/lib/randomFavorite';
 
 
 type WeaponCardProps = {
@@ -31,9 +32,10 @@ export default function WeaponCard({ weapon, onClick, onEditClick, onBuddyEditCl
 
     const { ownedBuddies } = useData();
 
-    // Native "Random Favorite": the item carries the sentinel skin, which only
-    // lives under one weapon in the API — so never resolve it from this weapon.
-    const isRandom = !!item.randomFavorite;
+    // Native "Random Favorite": flagged in our presets, or detected by the sentinel
+    // skin when read back from the live game loadout (which has no flag). The
+    // sentinel only lives under one weapon in the API — so never resolve it here.
+    const isRandom = isRandomFavorite(item);
 
     const skin = weapon.skins.find(w => w.uuid === item.skinId);
     const isDefaultSkin = !isRandom && skin?.uuid === weapon.defaultSkinUuid;

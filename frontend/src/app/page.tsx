@@ -23,13 +23,7 @@ import { usePresets, NamingMode, defaultPreset } from '@/hooks/usePresets';
 import { useLoadout } from '@/hooks/useLoadout';
 import { useUiPreferences } from '@/hooks/useUiPreferences';
 import { useStoreAlert } from '@/hooks/useStoreAlert';
-
-// Valorant's native "Random Favorite Skin" sentinel (same UUIDs for every gun).
-const RANDOM_FAVORITE_SKIN = {
-    skinId: "3e3ad47a-4383-73f1-4d92-1693059dae8f",
-    skinLevelId: "1b9b82e2-4352-e339-f0f8-7d96d16b48e0",
-    chromaId: "093e8873-4d3d-b63d-e98f-d29fc401c8be",
-};
+import { RANDOM_FAVORITE_SKIN } from '@/lib/randomFavorite';
 
 export default function Home() {
     const { agents, weapons, loading: dataContextLoading, isClientHealthy } = useData();
