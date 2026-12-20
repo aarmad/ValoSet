@@ -29,7 +29,7 @@ export default function WeaponCard({ weapon, onClick, onEditClick, onBuddyEditCl
         item = {skinId: defaultSkin.uuid, chromaId: defaultSkin.chromas[0].uuid, skinLevelId: defaultSkin.levels[0].uuid}
     }
 
-    const { ownedBuddies, weapons } = useData();
+    const { ownedBuddies } = useData();
 
     // Native "Random Favorite": the item carries the sentinel skin, which only
     // lives under one weapon in the API — so never resolve it from this weapon.
@@ -51,9 +51,10 @@ export default function WeaponCard({ weapon, onClick, onEditClick, onBuddyEditCl
     }
 
     if (isRandom) {
-        const rfSkin = weapons.flatMap(w => w.skins).find(s => s.uuid === item.skinId);
-        displayIcon = rfSkin?.chromas[0]?.fullRender || rfSkin?.displayIcon
-            || weapon.skins.find(s => s.uuid === weapon.defaultSkinUuid)?.displayIcon || displayIcon;
+        // Show THIS weapon's own silhouette (not the sentinel skin's render, which
+        // is the Classic's). The random marker is the dice badge.
+        displayIcon = weapon.skins.find(s => s.uuid === weapon.defaultSkinUuid)?.displayIcon
+            || weapon.skins[0]?.displayIcon || displayIcon;
         displayName = 'Random Favorite';
     }
 
@@ -109,10 +110,10 @@ export default function WeaponCard({ weapon, onClick, onEditClick, onBuddyEditCl
                 }
                 {isRandom && (
                     <span
-                        className="position-absolute d-inline-flex align-items-center"
-                        style={{ top: '0.25rem', left: '0.25rem', zIndex: 1, fontSize: '0.7rem', color: 'var(--pulse)', gap: '0.15rem' }}
-                        title="A random favorite is chosen each time this loadout is applied">
-                        <IconDice size={11} /> <span style={{ fontSize: '0.65rem', letterSpacing: '0.02em' }}>RANDOM</span>
+                        className="position-absolute d-inline-flex align-items-center justify-content-center rounded-circle"
+                        style={{ top: '0.25rem', left: '0.25rem', zIndex: 1, width: '22px', height: '22px', background: 'rgba(0,0,0,0.55)', border: '1px solid var(--pulse)', color: 'var(--pulse)' }}
+                        title="Random favorite — VALORANT tire au sort parmi tes skins étoilés">
+                        <IconDice size={12} />
                     </span>
                 )}
                 <Image src={displayIcon} alt={displayName} className="weapon-card-img" width={320} height={90} style={{ objectFit: 'contain' }} unoptimized />
