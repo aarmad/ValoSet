@@ -3,7 +3,7 @@ import { useState, useMemo } from 'react';
 import { Weapon, Skin } from '@/lib/types';
 import { useData } from '@/context/DataContext';
 import { useFavorites } from '@/hooks/useFavorites';
-import { IconDice, IconStar } from '@/components/icons';
+import { IconShuffle, IconStar } from '@/components/icons';
 
 
 type SkinListProps = {
@@ -20,11 +20,11 @@ type SkinListProps = {
 
 export default function SkinList({ weapon, ownedLevelIDs, ownedChromaIDs, onSkinSelect, onRandomFavoriteSelect, show, onClose }: SkinListProps) {
     const [searchTerm, setSearchTerm] = useState('');
-    const [randomMode, setRandomMode] = useState(false);
     const { contentTiers } = useData();
 
-    // In-game favorites (chroma UUIDs) — only fetched while the random picker is open.
-    const favorites = useFavorites(show && randomMode);
+    // In-game favorites (chroma UUIDs) — loaded whenever the picker is open so the
+    // stars reflect the real game state and drive the native random favorite.
+    const favorites = useFavorites(show);
 
     const tierRankMap = useMemo(() => {
         return contentTiers.reduce((acc, tier) => {
@@ -73,7 +73,6 @@ export default function SkinList({ weapon, ownedLevelIDs, ownedChromaIDs, onSkin
 
     const handleClose = () => {
         setSearchTerm("");
-        setRandomMode(false);
         onClose();
     }
 
@@ -93,14 +92,6 @@ export default function SkinList({ weapon, ownedLevelIDs, ownedChromaIDs, onSkin
         }
     };
 
-    const handleCardClick = (skin: Skin) => {
-        if (randomMode) {
-            toggleSkinFavorite(skin);
-        } else {
-            onSkinSelect(skin);
-        }
-    };
-
     const applyRandomFavorite = () => {
         onRandomFavoriteSelect();
         handleClose();
@@ -111,7 +102,7 @@ export default function SkinList({ weapon, ownedLevelIDs, ownedChromaIDs, onSkin
             <div className="modal-dialog modal-dialog-centered modal-lg">
                 <div className="modal-content">
                     <div className="modal-header">
-                        <h5 className="modal-title">Skins for {weapon.displayName}</h5>
+                        <h5 className="modal-title">Skins — {weapon.displayName}</h5>
                         <button type="button" className="btn-close" onClick={handleClose}></button>
                     </div>
                     <div className="modal-body">
@@ -119,71 +110,73 @@ export default function SkinList({ weapon, ownedLevelIDs, ownedChromaIDs, onSkin
                             <p>You don&apos;t own any skins for this weapon.</p>
                         ) : (
                             <>
-                                <div className="mb-3 d-flex gap-2 align-items-center">
-                                    <input
-                                        type="text"
-                                        className="form-control"
-                                        placeholder="Search skins..."
-                                        value={searchTerm}
-                                        onChange={(e) => setSearchTerm(e.target.value)}
-                                    />
+                                <input
+                                    type="text"
+                                    className="form-control mb-2"
+                                    placeholder="Rechercher un skin…"
+                                    value={searchTerm}
+                                    onChange={(e) => setSearchTerm(e.target.value)}
+                                />
+
+                                {/* Random Favorite: one clear panel. Star skins, then activate. */}
+                                <div
+                                    className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 p-2"
+                                    style={{ border: '1px solid var(--bs-border-color)', borderRadius: 8, background: 'rgba(255,255,255,0.03)' }}
+                                >
+                                    <small className="text-muted" style={{ maxWidth: 420 }}>
+                                        <span className="d-inline-flex align-items-center gap-1">
+                                            <IconStar size={12} filled /> Étoile plusieurs skins
+                                        </span>
+                                        {' '}puis active le <b>Random Favorite</b> : VALORANT en tire un au hasard chaque partie.
+                                        {favorites.loading ? ' (chargement…)' : ` · ${favedCount} étoilé${favedCount > 1 ? 's' : ''}`}
+                                    </small>
                                     <button
                                         type="button"
-                                        className={`btn btn-sm flex-shrink-0 d-inline-flex align-items-center gap-1 ${randomMode ? 'btn-primary' : 'btn-outline-secondary'}`}
-                                        onClick={() => setRandomMode(v => !v)}
-                                        title="Étoile plusieurs skins ; VALORANT en tire un au hasard chaque partie."
+                                        className="btn btn-sm btn-primary d-inline-flex align-items-center gap-1 flex-shrink-0"
+                                        onClick={applyRandomFavorite}
+                                        disabled={favedCount === 0}
+                                        title={favedCount === 0 ? 'Étoile au moins un skin d’abord' : 'Activer le Random Favorite pour cette arme'}
                                     >
-                                        <IconDice size={13} /> Random Favorite
+                                        <IconShuffle size={14} /> Activer le Random Favorite
                                     </button>
                                 </div>
-                                {randomMode && (
-                                    <div className="mb-3 d-flex flex-wrap gap-2 align-items-center justify-content-between">
-                                        <small className="text-muted">
-                                            Étoile les skins à inclure — VALORANT tire au sort parmi eux à chaque partie.
-                                            {favorites.loading ? ' (chargement des favoris…)' : ` (${favedCount} étoilé${favedCount > 1 ? 's' : ''} pour cette arme)`}
-                                        </small>
-                                        <button
-                                            type="button"
-                                            className="btn btn-sm btn-primary d-inline-flex align-items-center gap-1 flex-shrink-0"
-                                            onClick={applyRandomFavorite}
-                                            disabled={favedCount === 0}
-                                            title={favedCount === 0 ? 'Étoile au moins un skin' : 'Mettre cette arme en Random Favorite'}
-                                        >
-                                            <IconDice size={13} /> Mettre en Random Favorite
-                                        </button>
-                                    </div>
-                                )}
-                                <div style={{ maxHeight: '60vh', overflowY: 'auto', overflowX: 'hidden', padding: '1rem' }}>
+
+                                <div style={{ maxHeight: '58vh', overflowY: 'auto', overflowX: 'hidden', padding: '0.5rem' }}>
                                     {filteredSkins.length === 0 ? (
                                         <p>No skins found matching your search.</p>
                                     ) : (
                                         <div className="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-3">
                                             {filteredSkins.map((skin) => {
-                                                const faved = randomMode && isSkinFaved(skin);
-                                                const busy = randomMode && skin.chromas.some(c => favorites.isPending(c.uuid));
+                                                const faved = isSkinFaved(skin);
+                                                const busy = skin.chromas.some(c => favorites.isPending(c.uuid));
                                                 return (
-                                                    <div key={skin.uuid} className="col" onClick={() => !busy && handleCardClick(skin)}>
+                                                    <div key={skin.uuid} className="col">
                                                         <div
                                                             className="card h-100 card-hover position-relative"
-                                                            style={faved ? { borderColor: 'var(--pulse)', borderWidth: 2, opacity: busy ? 0.6 : 1 } : { opacity: busy ? 0.6 : 1 }}
+                                                            style={faved ? { borderColor: 'var(--pulse)', borderWidth: 2 } : undefined}
                                                         >
-                                                            {randomMode && (
-                                                                <span
-                                                                    className="position-absolute top-0 end-0 m-1 d-inline-flex align-items-center justify-content-center rounded-circle"
-                                                                    style={{
-                                                                        width: 24, height: 24, zIndex: 1,
-                                                                        background: faved ? 'var(--pulse)' : 'rgba(0,0,0,0.6)',
-                                                                        color: '#fff',
-                                                                        border: '1px solid rgba(255,255,255,0.4)',
-                                                                    }}
-                                                                    title={faved ? 'Retirer des favoris' : 'Ajouter aux favoris'}
-                                                                >
-                                                                    <IconStar size={13} filled={faved} />
-                                                                </span>
-                                                            )}
-                                                            <Image src={skin.chromas[0].fullRender || skin.displayIcon} alt={skin.displayName} className="card-img-top" width={100} height={100} style={{ objectFit: 'contain' }} />
-                                                            <div className="card-body p-2">
-                                                                <p className="card-text text-center small">{skin.displayName}</p>
+                                                            {/* Star = favorite toggle (independent of selecting the skin) */}
+                                                            <button
+                                                                type="button"
+                                                                onClick={(e) => { e.stopPropagation(); if (!busy) toggleSkinFavorite(skin); }}
+                                                                title={faved ? 'Retirer des favoris' : 'Ajouter aux favoris (pour le Random Favorite)'}
+                                                                aria-label={faved ? 'Retirer des favoris' : 'Ajouter aux favoris'}
+                                                                className="position-absolute d-inline-flex align-items-center justify-content-center rounded-circle"
+                                                                style={{
+                                                                    top: 6, right: 6, zIndex: 2, width: 28, height: 28, cursor: 'pointer',
+                                                                    background: faved ? 'var(--pulse)' : 'rgba(0,0,0,0.6)',
+                                                                    border: '1px solid rgba(255,255,255,0.45)',
+                                                                    color: '#fff', opacity: busy ? 0.5 : 1,
+                                                                }}
+                                                            >
+                                                                <IconStar size={15} filled={faved} />
+                                                            </button>
+                                                            {/* Card body = select this exact skin */}
+                                                            <div onClick={() => onSkinSelect(skin)} style={{ cursor: 'pointer' }}>
+                                                                <Image src={skin.chromas[0].fullRender || skin.displayIcon} alt={skin.displayName} className="card-img-top" width={100} height={100} style={{ objectFit: 'contain' }} />
+                                                                <div className="card-body p-2">
+                                                                    <p className="card-text text-center small mb-0">{skin.displayName}</p>
+                                                                </div>
                                                             </div>
                                                         </div>
                                                     </div>
