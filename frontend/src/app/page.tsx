@@ -23,7 +23,7 @@ import { usePresets, NamingMode, defaultPreset } from '@/hooks/usePresets';
 import { useLoadout } from '@/hooks/useLoadout';
 import { useUiPreferences } from '@/hooks/useUiPreferences';
 import { useStoreAlert } from '@/hooks/useStoreAlert';
-import { RANDOM_FAVORITE_SKIN } from '@/lib/randomFavorite';
+import { getRandomFavoriteSentinel } from '@/lib/randomFavorite';
 
 export default function Home() {
     const { agents, weapons, loading: dataContextLoading, isClientHealthy } = useData();
@@ -233,13 +233,17 @@ export default function Home() {
     };
 
     const handleRandomFavoriteSelect = (weaponId: string) => {
-        // Native random favorite: store the sentinel skin (so the card shows the
-        // grey icon) and mark the item; VALORANT randomizes among the player's
-        // in-game favorites for this weapon.
+        // Native random favorite: store THIS weapon's sentinel skin (so the card shows
+        // the grey icon) and mark the item; VALORANT randomizes among the player's
+        // in-game favorites for this weapon. Each weapon has its own sentinel.
+        const sentinel = getRandomFavoriteSentinel(weaponId);
+        if (!sentinel) {
+            return;
+        }
         handleItemChange(weaponId, {
-            skinId: RANDOM_FAVORITE_SKIN.skinId,
-            skinLevelId: RANDOM_FAVORITE_SKIN.skinLevelId,
-            chromaId: RANDOM_FAVORITE_SKIN.chromaId,
+            skinId: sentinel.skinId,
+            skinLevelId: sentinel.skinLevelId,
+            chromaId: sentinel.chromaId,
             randomFavorite: true,
             favorites: undefined,
         });
@@ -297,16 +301,21 @@ export default function Home() {
     // A "random favorite" item applies Valorant's NATIVE "Random Favorite Skin":
     // a fixed sentinel skin that makes the game show the grey random-favorite icon
     // and pick among the player's in-game favorites itself (re-rolled by Valorant,
-    // not by us). These three UUIDs are the same for every weapon.
-    const resolveItem = (item: LoadoutItemV1): LoadoutItemV1 => {
+    // not by us). Each weapon has its OWN sentinel skin, keyed by weapon UUID.
+    const resolveItem = (weaponId: string, item: LoadoutItemV1): LoadoutItemV1 => {
         if (item.randomFavorite) {
-            return {
-                skinId: RANDOM_FAVORITE_SKIN.skinId,
-                skinLevelId: RANDOM_FAVORITE_SKIN.skinLevelId,
-                chromaId: RANDOM_FAVORITE_SKIN.chromaId,
-                charmID: item.charmID,
-                charmLevelID: item.charmLevelID,
-            };
+            // Always re-derive from the weapon's own sentinel. This also repairs older
+            // presets that stored the Classic sentinel for every weapon.
+            const sentinel = getRandomFavoriteSentinel(weaponId);
+            if (sentinel) {
+                return {
+                    skinId: sentinel.skinId,
+                    skinLevelId: sentinel.skinLevelId,
+                    chromaId: sentinel.chromaId,
+                    charmID: item.charmID,
+                    charmLevelID: item.charmLevelID,
+                };
+            }
         }
         return item;
     };
@@ -324,7 +333,7 @@ export default function Home() {
         }
         const resolved: Record<string, LoadoutItemV1> = {};
         for (const [gun, item] of Object.entries(loadoutToApply)) {
-            resolved[gun] = resolveItem(item);
+            resolved[gun] = resolveItem(gun, item);
         }
         return resolved;
     }
