@@ -52,9 +52,10 @@ export default function WeaponCard({ weapon, onClick, onEditClick, onBuddyEditCl
 
     if (isRandom) {
         // Show THIS weapon's own silhouette (not the sentinel skin's render, which
-        // is the Classic's). The random marker is the dice badge.
-        displayIcon = weapon.skins.find(s => s.uuid === weapon.defaultSkinUuid)?.displayIcon
-            || weapon.skins[0]?.displayIcon || displayIcon;
+        // is the Classic's). The plain weapon render is the default skin's base
+        // chroma fullRender — the standard skin's displayIcon is null. Dice = random.
+        const def = weapon.skins.find(s => s.uuid === weapon.defaultSkinUuid) ?? weapon.skins[0];
+        displayIcon = def?.chromas?.[0]?.fullRender || def?.displayIcon || weapon.displayIcon || displayIcon;
         displayName = 'Random Favorite';
     }
 
