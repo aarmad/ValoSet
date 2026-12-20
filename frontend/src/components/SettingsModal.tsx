@@ -32,6 +32,7 @@ type SettingsModalProps = {
     setCount: number;
     onRemoveAllBuddies: () => void;
     buddyCount: number;
+    onAllRandomFavorite: () => void;
     isLoading: boolean;
 };
 
@@ -56,6 +57,7 @@ export default function SettingsModal({
     setCount,
     onRemoveAllBuddies,
     buddyCount,
+    onAllRandomFavorite,
     isLoading,
 }: SettingsModalProps) {
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -153,6 +155,19 @@ export default function SettingsModal({
                         </div>
                         <p className="section-label mb-0 mt-2" style={{ letterSpacing: '0.04em', textTransform: 'none' }}>
                             Les fonds animés utilisent ta couleur d&apos;accent.
+                        </p>
+
+                        <hr className="my-4" style={{ borderColor: 'var(--line)' }} />
+
+                        <p className="section-label">Random Favorite</p>
+                        <div className="d-flex align-items-center gap-2 flex-wrap">
+                            <button type="button" className="btn btn-secondary btn-sm" onClick={onAllRandomFavorite} disabled={isLoading}>
+                                Tout mettre en Random Favorite
+                            </button>
+                        </div>
+                        <p className="section-label mb-0 mt-2" style={{ letterSpacing: '0.04em', textTransform: 'none' }}>
+                            Met en Random Favorite toutes les armes qui ont au moins un skin favori (étoilé en jeu).
+                            Les armes sans favori sont ignorées. Applique ou sauvegarde pour garder.
                         </p>
 
                         <hr className="my-4" style={{ borderColor: 'var(--line)' }} />

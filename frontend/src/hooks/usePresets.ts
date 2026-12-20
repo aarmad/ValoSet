@@ -414,6 +414,29 @@ export function usePresets(initialPresets: Preset[], initialPlayerLoadout: Recor
         return removed;
     };
 
+    // Merge the given per-weapon items into the active loadout in a single pass
+    // (keeping each weapon's existing fields, e.g. gun buddy). Used to set many
+    // weapons to Random Favorite at once. Returns how many entries were applied.
+    const applyBulkItems = (entries: Record<string, Partial<LoadoutItemV1>>): number => {
+        const count = Object.keys(entries).length;
+        if (count === 0) return 0;
+        const base = editingPreset ? editingPreset.loadout : (selectedPreset ? selectedPreset.loadout : currentLoadout);
+        const newLoadout: Record<string, LoadoutItemV1> = { ...base };
+        for (const [gun, item] of Object.entries(entries)) {
+            newLoadout[gun] = { ...newLoadout[gun], ...item } as LoadoutItemV1;
+        }
+        if (editingPreset) {
+            setEditingPreset({ ...editingPreset, loadout: newLoadout });
+        } else if (selectedPreset) {
+            setIsEditing(true);
+            setOriginalPreset(selectedPreset);
+            setEditingPreset({ ...selectedPreset, loadout: newLoadout });
+            setSelectedPreset(null);
+        }
+        setCurrentLoadout(newLoadout);
+        return count;
+    };
+
     // The sets worth backing up (everything except the live "Current Loadout").
     const exportablePresets = presets.filter(p => p.uuid !== DEFAULT_PRESET_ID);
 
@@ -449,6 +472,7 @@ export function usePresets(initialPresets: Preset[], initialPlayerLoadout: Recor
         handleAgentAssignment,
         handleItemChange,
         removeAllBuddies,
+        applyBulkItems,
         importPresets,
         exportablePresets,
         defaultPreset,

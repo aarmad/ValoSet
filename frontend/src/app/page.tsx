@@ -14,7 +14,7 @@ import BackgroundFX from '@/components/BackgroundFX';
 import BoutiqueView from '@/features/store/BoutiqueView';
 import ConfirmationModal from '@/components/ConfirmationModal';
 import UnsavedChangesModal from '@/components/UnsavedChangesModal';
-import { getPlayerLoadout, getPresets } from '@/services/api';
+import { getPlayerLoadout, getPresets, getFavorites } from '@/services/api';
 import { getSettings, saveSettings } from '@/services/settings';
 import { LocalClientError } from '@/lib/errors';
 import { Preset, LoadoutItemV1, isVariant } from '@/lib/types';
@@ -93,6 +93,7 @@ export default function Home() {
         handleAgentAssignment,
         handleItemChange,
         removeAllBuddies,
+        applyBulkItems,
         importPresets,
         exportablePresets,
     } = usePresets(initialData.presets, initialData.playerLoadout, (err) => {
@@ -266,6 +267,43 @@ export default function Home() {
             removed > 0
                 ? `Removed gun buddies from ${removed} weapon${removed === 1 ? '' : 's'}. Apply or save to keep it.`
                 : 'No gun buddies to remove.'
+        );
+    };
+
+    // Set every weapon that has at least one in-game favorited skin to Random
+    // Favorite, in one go. Weapons without any favorite are skipped (VALORANT would
+    // just show the default skin for those).
+    const handleAllRandomFavorite = async () => {
+        let favIds: Set<string>;
+        try {
+            favIds = new Set(await getFavorites());
+        } catch {
+            showToastMessage('Impossible de lire tes favoris VALORANT (le jeu est-il lancé ?).');
+            return;
+        }
+        const entries: Record<string, Partial<LoadoutItemV1>> = {};
+        let skipped = 0;
+        for (const weapon of weapons) {
+            const sentinel = getRandomFavoriteSentinel(weapon.uuid);
+            if (!sentinel) continue;
+            const hasFav = weapon.skins.some(s => s.chromas.some(c => favIds.has(c.uuid)));
+            if (!hasFav) {
+                skipped++;
+                continue;
+            }
+            entries[weapon.uuid] = {
+                skinId: sentinel.skinId,
+                skinLevelId: sentinel.skinLevelId,
+                chromaId: sentinel.chromaId,
+                randomFavorite: true,
+                favorites: undefined,
+            };
+        }
+        const applied = applyBulkItems(entries);
+        showToastMessage(
+            applied > 0
+                ? `${applied} arme${applied === 1 ? '' : 's'} en Random Favorite${skipped > 0 ? ` · ${skipped} sans favori ignorée${skipped === 1 ? '' : 's'}` : ''}. Applique ou sauvegarde pour garder.`
+                : 'Aucune arme avec un skin favori : étoile d’abord des skins.'
         );
     };
 
@@ -490,6 +528,7 @@ export default function Home() {
                 setCount={exportablePresets.length}
                 onRemoveAllBuddies={handleRemoveAllBuddies}
                 buddyCount={buddyCount}
+                onAllRandomFavorite={handleAllRandomFavorite}
                 isLoading={isLoading}
             />
         </>
