@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState, useCallback } from "react";
+import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import Image from "next/image";
 import { useData } from "@/context/DataContext";
 import { getStore, getBundle, getWallet, type BundleInfo } from "@/services/api";
 import { LocalClientError } from "@/lib/errors";
 import type { StoreResponse, WalletResponse } from "@/lib/types";
 import { useWishlist } from "@/hooks/useWishlist";
+import { IconStar, IconBell } from "@/components/icons";
 
 /** A skin the user can add to their wishlist. */
 type WishlistSkin = { uuid: string; name: string; image: string; tierUuid: string };
@@ -171,13 +172,22 @@ export default function BoutiqueView() {
         return () => clearInterval(id);
     }, []);
 
-    if (loading) {
-        return <div className="panel" style={{ margin: "0 auto", maxWidth: 480, textAlign: "center" }}>Chargement de la boutique…</div>;
-    }
-    if (err) {
-        return <div className="panel" style={{ margin: "0 auto", maxWidth: 480, textAlign: "center", color: "var(--ash)" }}>{err}</div>;
-    }
-    if (!store) return null;
+    // When a countdown hits 0 the rotation has rolled over — reload automatically
+    // so the new offers appear without restarting the app.
+    const refreshing = useRef(false);
+    useEffect(() => {
+        if (!store || !isClientHealthy || refreshing.current) return;
+        const expired =
+            dailyLeft <= 0 ||
+            (store.Bundles.length > 0 && bundleLeft <= 0) ||
+            (store.NightMarket.length > 0 && nightLeft <= 0);
+        if (!expired) return;
+        refreshing.current = true;
+        const t = setTimeout(() => {
+            load().finally(() => { refreshing.current = false; });
+        }, 3000);
+        return () => clearTimeout(t);
+    }, [dailyLeft, nightLeft, bundleLeft, store, isClientHealthy, load]);
 
     const renderCard = (skinLevelId: string, key: string, priceNode: React.ReactNode) => {
         const resolved = levelMap.get(skinLevelId);
@@ -199,11 +209,11 @@ export default function BoutiqueView() {
                             title={wished ? "Retirer de la wishlist" : "Ajouter à la wishlist"}
                             aria-label={wished ? "Retirer de la wishlist" : "Ajouter à la wishlist"}
                             style={{
-                                background: "none", border: "none", cursor: "pointer", padding: 0, lineHeight: 1,
-                                fontSize: "0.95rem", color: wished ? "var(--pulse)" : "var(--ash)",
+                                background: "none", border: "none", cursor: "pointer", padding: 0, lineHeight: 0,
+                                display: "inline-flex", color: wished ? "var(--pulse)" : "var(--ash)",
                             }}
                         >
-                            {wished ? "★" : "☆"}
+                            <IconStar size={16} filled={wished} />
                         </button>
                     )}
                 </div>
@@ -243,13 +253,21 @@ export default function BoutiqueView() {
                 </div>
             )}
 
+            {!store && (
+                <div className="panel" style={{ margin: "0 auto 1.5rem", maxWidth: 480, textAlign: "center", color: "var(--ash)" }}>
+                    {loading ? "Chargement de la boutique…" : err}
+                </div>
+            )}
+
+            {store && (<>
+
             {wishMatches.length > 0 && (
                 <div style={{
                     display: "flex", alignItems: "center", gap: 10, padding: "0.6rem 0.9rem", marginBottom: "1.2rem",
                     border: "1px solid var(--pulse)", borderRadius: 8,
                     background: "color-mix(in srgb, var(--pulse) 14%, transparent)",
                 }}>
-                    <span style={{ fontSize: "1.1rem" }} aria-hidden="true">🔔</span>
+                    <IconBell size={18} style={{ color: "var(--pulse)", flexShrink: 0 }} />
                     <span style={{ color: "var(--bone)", fontSize: "0.9rem" }}>
                         <strong style={{ fontFamily: "var(--font-pixel)", fontSize: "0.8rem" }}>
                             {wishMatches.length} skin{wishMatches.length > 1 ? "s" : ""} de ta wishlist en boutique&nbsp;!
@@ -318,6 +336,8 @@ export default function BoutiqueView() {
                     </div>
                 </>
             )}
+
+            </>)}
 
             <div className="panel-title" style={{ borderBottom: "1px solid var(--line)", marginTop: "2rem" }}>
                 <span><span className="dot" /> Ma Wishlist</span>
@@ -390,9 +410,9 @@ export default function BoutiqueView() {
                                         onClick={() => wishlist.remove(id)}
                                         title="Retirer de la wishlist"
                                         aria-label="Retirer de la wishlist"
-                                        style={{ background: "none", border: "none", cursor: "pointer", padding: 0, lineHeight: 1, fontSize: "0.95rem", color: "var(--pulse)" }}
+                                        style={{ background: "none", border: "none", cursor: "pointer", padding: 0, lineHeight: 0, display: "inline-flex", color: "var(--pulse)" }}
                                     >
-                                        ★
+                                        <IconStar size={16} filled />
                                     </button>
                                 </div>
                                 <div style={{ width: "100%", height: 76, display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -404,7 +424,7 @@ export default function BoutiqueView() {
                                     {s?.name ?? "Skin inconnu"}
                                 </div>
                                 {inStore
-                                    ? <span style={{ fontFamily: "var(--font-pixel)", fontSize: "0.62rem", color: "var(--pulse)", letterSpacing: "0.04em" }}>● EN BOUTIQUE</span>
+                                    ? <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontFamily: "var(--font-pixel)", fontSize: "0.62rem", color: "var(--pulse)", letterSpacing: "0.04em" }}><span className="dot" />EN BOUTIQUE</span>
                                     : <span style={{ fontSize: "0.72rem", color: "var(--ash)" }}>Pas en boutique</span>}
                             </div>
                         );

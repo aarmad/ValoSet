@@ -109,3 +109,22 @@ export function IconSidebar({ size = 16, className, style, title }: IconProps) {
         </svg>
     );
 }
+
+/** Star — outline by default, solid when `filled` (wishlist toggle). */
+export function IconStar({ size = 16, className, style, title, filled = false }: IconProps & { filled?: boolean }) {
+    return (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill={filled ? "currentColor" : "none"} className={className} style={style} role={title ? 'img' : undefined} aria-hidden={title ? undefined : true} aria-label={title}>
+            <path d="M12 2.5l2.9 5.9 6.5.95-4.7 4.58 1.1 6.47L12 17.4l-5.8 3.0 1.1-6.47-4.7-4.58 6.5-.95z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+        </svg>
+    );
+}
+
+/** Bell (wishlist / store alert). */
+export function IconBell({ size = 16, className, style, title }: IconProps) {
+    return (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={className} style={style} role={title ? 'img' : undefined} aria-hidden={title ? undefined : true} aria-label={title}>
+            <path d="M6 9a6 6 0 1112 0c0 4 1.2 5.5 2 6.5H4c.8-1 2-2.5 2-6.5z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+            <path d="M10 19a2 2 0 004 0" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+    );
+}

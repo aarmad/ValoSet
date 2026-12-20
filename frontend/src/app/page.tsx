@@ -329,7 +329,11 @@ export default function Home() {
         return presets.find(p => p.uuid == preset.parentUuid)?.loadout
     }
 
-    if (isLoading || dataContextLoading) {
+    // Full-screen loader only while the core skin data loads, or while VALORANT is
+    // connected but the initial loadout/presets fetch is still running. When
+    // VALORANT isn't running we still render the app shell so the Boutique and
+    // wishlist work offline; the loadout view shows its own waiting message.
+    if (dataContextLoading || (isClientHealthy && isLoading)) {
         return (
             <>
                 <TitleBar />
@@ -356,6 +360,10 @@ export default function Home() {
             <main className="container-fluid pt-4 pb-4">
                 {view === "store" ? (
                     <BoutiqueView />
+                ) : !isClientHealthy ? (
+                    <div className="panel" style={{ margin: "0 auto", maxWidth: 480, textAlign: "center", color: "var(--ash)" }}>
+                        Lance VALORANT pour voir et gérer ton loadout.
+                    </div>
                 ) : (
                 <div className="app-layout">
                     <div className="app-layout-main mb-3 scrollable-col">
