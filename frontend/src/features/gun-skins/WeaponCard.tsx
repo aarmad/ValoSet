@@ -29,27 +29,34 @@ export default function WeaponCard({ weapon, onClick, onEditClick, onBuddyEditCl
         item = {skinId: defaultSkin.uuid, chromaId: defaultSkin.chromas[0].uuid, skinLevelId: defaultSkin.levels[0].uuid}
     }
 
-    const skin = weapon.skins.find(w => w.uuid === item.skinId)!;
-    const isDefaultSkin = skin.uuid === weapon.defaultSkinUuid;
-    const ownedLevels = skin.levels.filter(level => ownedLevelIDs.includes(level.uuid));
-    const ownedChromas = skin.chromas.filter(chroma => ownedChromaIDs.includes(chroma.uuid));
-    const canEdit = !isDefaultSkin && !(ownedLevels.length === 1 && ownedChromas.length === 0);
+    const { ownedBuddies, weapons } = useData();
 
-    const chroma = skin.chromas.find(c => c.uuid === item.chromaId)!;
-    const level = skin.levels.find(l => l.uuid === item.skinLevelId)!;
+    // Native "Random Favorite": the item carries the sentinel skin, which only
+    // lives under one weapon in the API — so never resolve it from this weapon.
+    const isRandom = !!item.randomFavorite;
 
-    const displayIcon = chroma.fullRender;
-    let displayName = chroma.displayName || level.displayName || skin.displayName;
-    if (skin.chromas.indexOf(chroma) === 0) {
-        displayName = level.displayName || skin.displayName;
+    const skin = weapon.skins.find(w => w.uuid === item.skinId);
+    const isDefaultSkin = !isRandom && skin?.uuid === weapon.defaultSkinUuid;
+    const ownedLevels = skin ? skin.levels.filter(level => ownedLevelIDs.includes(level.uuid)) : [];
+    const ownedChromas = skin ? skin.chromas.filter(chroma => ownedChromaIDs.includes(chroma.uuid)) : [];
+    const canEdit = isRandom || (!isDefaultSkin && !(ownedLevels.length === 1 && ownedChromas.length === 0));
+
+    const chroma = skin?.chromas.find(c => c.uuid === item.chromaId);
+    const level = skin?.levels.find(l => l.uuid === item.skinLevelId);
+
+    let displayIcon = chroma?.fullRender || skin?.displayIcon || '';
+    let displayName = chroma?.displayName || level?.displayName || skin?.displayName || '';
+    if (chroma && skin && skin.chromas.indexOf(chroma) === 0) {
+        displayName = level?.displayName || skin.displayName;
     }
 
-    const isRandom = !!item.randomFavorite && !!(item.favorites && item.favorites.length);
     if (isRandom) {
-        displayName = `Random Favorite (${item.favorites!.length})`;
+        const rfSkin = weapons.flatMap(w => w.skins).find(s => s.uuid === item.skinId);
+        displayIcon = rfSkin?.chromas[0]?.fullRender || rfSkin?.displayIcon
+            || weapon.skins.find(s => s.uuid === weapon.defaultSkinUuid)?.displayIcon || displayIcon;
+        displayName = 'Random Favorite';
     }
 
-    const { ownedBuddies } = useData();
     const buddy = ownedBuddies.find(b => b.levels[0].uuid === item.charmLevelID);
 
     const handleEditClick = (e: React.MouseEvent) => {
@@ -112,7 +119,7 @@ export default function WeaponCard({ weapon, onClick, onEditClick, onBuddyEditCl
             </div>
             <div className="card-footer d-flex justify-content-between align-items-center p-1" style={{ gap: '0.5rem' }}>
                 <small className="text-muted text-truncate" style={{ minWidth: 0 }}>{displayName}</small>
-                {canEdit && !isRandom && (
+                {canEdit && (
                     <button className="btn btn-sm btn-secondary py-0" onClick={handleEditClick}>
                         Edit
                     </button>

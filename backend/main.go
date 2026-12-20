@@ -51,6 +51,9 @@ func main() {
 	mux.HandleFunc("POST /v1/apply-loadout", h.PostApplyLoadout)
 	mux.HandleFunc("GET /v1/store", h.GetStore)
 	mux.HandleFunc("GET /v1/wallet", h.GetWallet)
+	mux.HandleFunc("GET /v1/favorites", h.GetFavorites)
+	mux.HandleFunc("POST /v1/favorites", h.PostFavorite)
+	mux.HandleFunc("DELETE /v1/favorites/{itemId}", h.DeleteFavorite)
 	mux.HandleFunc("GET /v1/settings", h.GetSettings)
 	mux.HandleFunc("POST /v1/settings", h.PostSettings)
 
@@ -100,7 +103,7 @@ func corsMiddleware(next http.Handler) http.Handler {
 		for _, o := range origins {
 			if origin == o {
 				w.Header().Set("Access-Control-Allow-Origin", origin)
-				w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+				w.Header().Set("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
 				w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
 				if r.Method == "OPTIONS" {
 					w.WriteHeader(http.StatusOK)

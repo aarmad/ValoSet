@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useEffect } from 'react';
 import { useData } from '@/context/DataContext';
-import { Weapon, LoadoutItemV1, Skin, FavoriteSkin } from '@/lib/types';
+import { Weapon, LoadoutItemV1, Skin } from '@/lib/types';
 import WeaponCard from './WeaponCard';
 import SkinList from './SkinList';
 import LevelAndChromaSelector from './LevelAndChromaSelector';
@@ -26,7 +26,7 @@ function useElementSize(el: HTMLDivElement | null) {
 
 type WeaponGridProps = {
     onSkinSelectAction: (weaponId: string, skinId: string, levelId: string, chromaId: string) => void;
-    onRandomFavoriteSelectAction: (weaponId: string, favorites: FavoriteSkin[]) => void;
+    onRandomFavoriteSelectAction: (weaponId: string) => void;
     onBuddySelectAction: (weaponId: string, charmID: string, charmLevelID: string) => void;
     onSkinResetAction: (weaponId: string) => void;
     currentLoadout: Record<string, LoadoutItemV1>;
@@ -97,9 +97,9 @@ export default function WeaponGrid({ onSkinSelectAction, onRandomFavoriteSelectA
         setShowLevelAndChromaModal(true);
     };
 
-    const handleRandomFavoriteInList = (favorites: FavoriteSkin[]) => {
+    const handleRandomFavoriteInList = () => {
         if (selectedWeapon) {
-            onRandomFavoriteSelectAction(selectedWeapon.uuid, favorites);
+            onRandomFavoriteSelectAction(selectedWeapon.uuid);
         }
         setShowSkinListModal(false);
     };
@@ -164,7 +164,6 @@ export default function WeaponGrid({ onSkinSelectAction, onRandomFavoriteSelectA
                     ownedChromaIDs={ownedChromaIDs}
                     onSkinSelect={handleSkinSelectInList}
                     onRandomFavoriteSelect={handleRandomFavoriteInList}
-                    initialFavorites={currentLoadout[selectedWeapon.uuid]?.favorites}
                     show={showSkinListModal}
                     onClose={handleCloseSkinListModal}
                 />

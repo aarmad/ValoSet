@@ -1,8 +1,9 @@
 import Image from 'next/image';
-import { useState, useMemo, useEffect } from 'react';
-import { Weapon, Skin, FavoriteSkin } from '@/lib/types';
+import { useState, useMemo } from 'react';
+import { Weapon, Skin } from '@/lib/types';
 import { useData } from '@/context/DataContext';
-import { IconDice } from '@/components/icons';
+import { useFavorites } from '@/hooks/useFavorites';
+import { IconDice, IconStar } from '@/components/icons';
 
 
 type SkinListProps = {
@@ -10,26 +11,20 @@ type SkinListProps = {
     ownedLevelIDs: string[];
     ownedChromaIDs: string[];
     onSkinSelect: (skin: Skin) => void;
-    onRandomFavoriteSelect: (favorites: FavoriteSkin[]) => void;
-    initialFavorites?: FavoriteSkin[];
+    // Set this weapon to the native "Random Favorite" (grey icon; VALORANT
+    // randomizes among the player's favorited skins for the weapon).
+    onRandomFavoriteSelect: () => void;
     show: boolean;
     onClose: () => void;
 };
 
-export default function SkinList({ weapon, ownedLevelIDs, ownedChromaIDs, onSkinSelect, onRandomFavoriteSelect, initialFavorites, show, onClose }: SkinListProps) {
+export default function SkinList({ weapon, ownedLevelIDs, ownedChromaIDs, onSkinSelect, onRandomFavoriteSelect, show, onClose }: SkinListProps) {
     const [searchTerm, setSearchTerm] = useState('');
     const [randomMode, setRandomMode] = useState(false);
-    const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
     const { contentTiers } = useData();
 
-    // When the modal is (re)opened, seed random mode from any existing favorites.
-    useEffect(() => {
-        if (show) {
-            const favs = initialFavorites ?? [];
-            setRandomMode(favs.length > 0);
-            setSelectedIds(new Set(favs.map(f => f.skinId)));
-        }
-    }, [show, initialFavorites]);
+    // In-game favorites (chroma UUIDs) — only fetched while the random picker is open.
+    const favorites = useFavorites(show && randomMode);
 
     const tierRankMap = useMemo(() => {
         return contentTiers.reduce((acc, tier) => {
@@ -64,12 +59,21 @@ export default function SkinList({ weapon, ownedLevelIDs, ownedChromaIDs, onSkin
         );
     }, [ownedSkins, searchTerm]);
 
+    // A skin is "favorited" if any of its chromas is in the in-game favorites.
+    const isSkinFaved = (skin: Skin) => skin.chromas.some(c => favorites.has(c.uuid));
+    const favedCount = useMemo(
+        () => ownedSkins.filter(isSkinFaved).length,
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [ownedSkins, favorites.ids],
+    );
+
     if (!show) {
         return null;
     }
 
     const handleClose = () => {
         setSearchTerm("");
+        setRandomMode(false);
         onClose();
     }
 
@@ -79,31 +83,27 @@ export default function SkinList({ weapon, ownedLevelIDs, ownedChromaIDs, onSkin
         }
     };
 
-    // Build the random pool from a SINGLE skin: one entry per owned colour
-    // variant (chroma). resolveItem then picks one of these at random each
-    // time the loadout is applied (every round / buy).
-    const buildVariantFavorites = (skin: Skin): FavoriteSkin[] => {
-        const ownedLevels = skin.levels.filter(l => ownedLevelIDs.includes(l.uuid));
-        const levelId = (ownedLevels.length ? ownedLevels[ownedLevels.length - 1] : skin.levels[0]).uuid;
-        // The base chroma (index 0) comes with the skin; add any other owned chromas.
-        const owned = skin.chromas.filter((c, i) => i === 0 || ownedChromaIDs.includes(c.uuid));
-        const chromas = owned.length ? owned : [skin.chromas[0]];
-        return chromas.map(c => ({ skinId: skin.uuid, skinLevelId: levelId, chromaId: c.uuid }));
+    // Star / unstar a skin in-game (favoriting its base chroma). Unstarring
+    // removes every favorited chroma of the skin so the state fully clears.
+    const toggleSkinFavorite = (skin: Skin) => {
+        if (isSkinFaved(skin)) {
+            skin.chromas.filter(c => favorites.has(c.uuid)).forEach(c => favorites.remove(c.uuid));
+        } else {
+            favorites.add(skin.chromas[0].uuid);
+        }
     };
-
-    const ownedVariantCount = (skin: Skin): number =>
-        Math.max(1, skin.chromas.filter((c, i) => i === 0 || ownedChromaIDs.includes(c.uuid)).length);
 
     const handleCardClick = (skin: Skin) => {
         if (randomMode) {
-            const favorites = buildVariantFavorites(skin);
-            if (favorites.length > 0) {
-                onRandomFavoriteSelect(favorites);
-                setSearchTerm("");
-            }
+            toggleSkinFavorite(skin);
         } else {
             onSkinSelect(skin);
         }
+    };
+
+    const applyRandomFavorite = () => {
+        onRandomFavoriteSelect();
+        handleClose();
     };
 
     return (
@@ -131,16 +131,26 @@ export default function SkinList({ weapon, ownedLevelIDs, ownedChromaIDs, onSkin
                                         type="button"
                                         className={`btn btn-sm flex-shrink-0 d-inline-flex align-items-center gap-1 ${randomMode ? 'btn-primary' : 'btn-outline-secondary'}`}
                                         onClick={() => setRandomMode(v => !v)}
-                                        title="Pick a skin; one of its colour variants is chosen at random each round."
+                                        title="Étoile plusieurs skins ; VALORANT en tire un au hasard chaque partie."
                                     >
                                         <IconDice size={13} /> Random Favorite
                                     </button>
                                 </div>
                                 {randomMode && (
-                                    <div className="mb-3">
+                                    <div className="mb-3 d-flex flex-wrap gap-2 align-items-center justify-content-between">
                                         <small className="text-muted">
-                                            Click a skin — each round picks one of its colour variants at random.
+                                            Étoile les skins à inclure — VALORANT tire au sort parmi eux à chaque partie.
+                                            {favorites.loading ? ' (chargement des favoris…)' : ` (${favedCount} étoilé${favedCount > 1 ? 's' : ''} pour cette arme)`}
                                         </small>
+                                        <button
+                                            type="button"
+                                            className="btn btn-sm btn-primary d-inline-flex align-items-center gap-1 flex-shrink-0"
+                                            onClick={applyRandomFavorite}
+                                            disabled={favedCount === 0}
+                                            title={favedCount === 0 ? 'Étoile au moins un skin' : 'Mettre cette arme en Random Favorite'}
+                                        >
+                                            <IconDice size={13} /> Mettre en Random Favorite
+                                        </button>
                                     </div>
                                 )}
                                 <div style={{ maxHeight: '60vh', overflowY: 'auto', overflowX: 'hidden', padding: '1rem' }}>
@@ -149,25 +159,26 @@ export default function SkinList({ weapon, ownedLevelIDs, ownedChromaIDs, onSkin
                                     ) : (
                                         <div className="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-3">
                                             {filteredSkins.map((skin) => {
-                                                const isSelected = randomMode && selectedIds.has(skin.uuid);
+                                                const faved = randomMode && isSkinFaved(skin);
+                                                const busy = randomMode && skin.chromas.some(c => favorites.isPending(c.uuid));
                                                 return (
-                                                    <div key={skin.uuid} className="col" onClick={() => handleCardClick(skin)}>
+                                                    <div key={skin.uuid} className="col" onClick={() => !busy && handleCardClick(skin)}>
                                                         <div
                                                             className="card h-100 card-hover position-relative"
-                                                            style={isSelected ? { borderColor: 'var(--pulse)', borderWidth: 2 } : undefined}
+                                                            style={faved ? { borderColor: 'var(--pulse)', borderWidth: 2, opacity: busy ? 0.6 : 1 } : { opacity: busy ? 0.6 : 1 }}
                                                         >
                                                             {randomMode && (
                                                                 <span
-                                                                    className="position-absolute top-0 end-0 m-1 px-2 rounded-pill d-inline-flex align-items-center gap-1"
+                                                                    className="position-absolute top-0 end-0 m-1 d-inline-flex align-items-center justify-content-center rounded-circle"
                                                                     style={{
-                                                                        height: 20, zIndex: 1,
-                                                                        background: isSelected ? 'var(--pulse)' : 'rgba(0,0,0,0.6)',
-                                                                        color: '#fff', fontSize: '0.68rem', fontWeight: 700,
+                                                                        width: 24, height: 24, zIndex: 1,
+                                                                        background: faved ? 'var(--pulse)' : 'rgba(0,0,0,0.6)',
+                                                                        color: '#fff',
                                                                         border: '1px solid rgba(255,255,255,0.4)',
                                                                     }}
-                                                                    title={`${ownedVariantCount(skin)} variante(s)`}
+                                                                    title={faved ? 'Retirer des favoris' : 'Ajouter aux favoris'}
                                                                 >
-                                                                    <IconDice size={11} />{ownedVariantCount(skin)}
+                                                                    <IconStar size={13} filled={faved} />
                                                                 </span>
                                                             )}
                                                             <Image src={skin.chromas[0].fullRender || skin.displayIcon} alt={skin.displayName} className="card-img-top" width={100} height={100} style={{ objectFit: 'contain' }} />

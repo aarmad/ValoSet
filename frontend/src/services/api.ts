@@ -143,6 +143,40 @@ export async function getWallet(): Promise<WalletResponse> {
     }
 }
 
+// Valorant in-game favorites (chroma UUIDs for weapon skins). Used by the native
+// "Random Favorite" mode: the game randomizes among favorited skins for a weapon.
+export async function getFavorites(): Promise<string[]> {
+    try {
+        const response = await fetch(LOCAL_URL + '/favorites');
+        if (!response.ok) {
+            throw new ApiError((await response.text()) || 'Failed to fetch favorites');
+        }
+        const data = await response.json();
+        return (data.ItemIds ?? []) as string[];
+    } catch (error) {
+        if (error instanceof ApiError) throw error;
+        console.error(error);
+        throw new LocalClientError();
+    }
+}
+
+export async function addFavorite(itemId: string): Promise<void> {
+    const response = await fetch(LOCAL_URL + '/favorites', {
+        method: 'POST',
+        body: JSON.stringify({ ItemID: itemId }),
+    });
+    if (!response.ok) {
+        throw new ApiError((await response.text()) || 'Failed to add favorite');
+    }
+}
+
+export async function removeFavorite(itemId: string): Promise<void> {
+    const response = await fetch(`${LOCAL_URL}/favorites/${itemId}`, { method: 'DELETE' });
+    if (!response.ok) {
+        throw new ApiError((await response.text()) || 'Failed to remove favorite');
+    }
+}
+
 export async function getOwnedSkins(): Promise<OwnedSkinsResponse> {
     try {
         const response = await fetch(LOCAL_URL+'/owned-skins');

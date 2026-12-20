@@ -17,12 +17,19 @@ import UnsavedChangesModal from '@/components/UnsavedChangesModal';
 import { getPlayerLoadout, getPresets } from '@/services/api';
 import { getSettings, saveSettings } from '@/services/settings';
 import { LocalClientError } from '@/lib/errors';
-import { Preset, LoadoutItemV1, FavoriteSkin, isVariant } from '@/lib/types';
+import { Preset, LoadoutItemV1, isVariant } from '@/lib/types';
 import { useData } from '@/context/DataContext';
 import { usePresets, NamingMode, defaultPreset } from '@/hooks/usePresets';
 import { useLoadout } from '@/hooks/useLoadout';
 import { useUiPreferences } from '@/hooks/useUiPreferences';
 import { useStoreAlert } from '@/hooks/useStoreAlert';
+
+// Valorant's native "Random Favorite Skin" sentinel (same UUIDs for every gun).
+const RANDOM_FAVORITE_SKIN = {
+    skinId: "3e3ad47a-4383-73f1-4d92-1693059dae8f",
+    skinLevelId: "1b9b82e2-4352-e339-f0f8-7d96d16b48e0",
+    chromaId: "093e8873-4d3d-b63d-e98f-d29fc401c8be",
+};
 
 export default function Home() {
     const { agents, weapons, loading: dataContextLoading, isClientHealthy } = useData();
@@ -231,18 +238,16 @@ export default function Home() {
         handleItemChange(weaponId, { skinId, skinLevelId: levelId, chromaId, randomFavorite: false, favorites: undefined });
     };
 
-    const handleRandomFavoriteSelect = (weaponId: string, favorites: FavoriteSkin[]) => {
-        if (favorites.length === 0) {
-            handleSkinReset(weaponId);
-            return;
-        }
-        const first = favorites[0];
+    const handleRandomFavoriteSelect = (weaponId: string) => {
+        // Native random favorite: store the sentinel skin (so the card shows the
+        // grey icon) and mark the item; VALORANT randomizes among the player's
+        // in-game favorites for this weapon.
         handleItemChange(weaponId, {
-            skinId: first.skinId,
-            skinLevelId: first.skinLevelId,
-            chromaId: first.chromaId,
+            skinId: RANDOM_FAVORITE_SKIN.skinId,
+            skinLevelId: RANDOM_FAVORITE_SKIN.skinLevelId,
+            chromaId: RANDOM_FAVORITE_SKIN.chromaId,
             randomFavorite: true,
-            favorites,
+            favorites: undefined,
         });
     };
 
@@ -294,13 +299,6 @@ export default function Home() {
             await refreshPlayerLoadout(!isEditing && selectedPreset?.uuid === defaultPreset.uuid);
         }
     }
-
-    // Valorant's native "Random Favorite Skin" sentinel (same UUIDs for every gun).
-    const RANDOM_FAVORITE_SKIN = {
-        skinId: "3e3ad47a-4383-73f1-4d92-1693059dae8f",
-        skinLevelId: "1b9b82e2-4352-e339-f0f8-7d96d16b48e0",
-        chromaId: "093e8873-4d3d-b63d-e98f-d29fc401c8be",
-    };
 
     // A "random favorite" item applies Valorant's NATIVE "Random Favorite Skin":
     // a fixed sentinel skin that makes the game show the grey random-favorite icon
