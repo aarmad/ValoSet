@@ -125,7 +125,7 @@ export default function WeaponCard({ weapon, onClick, onEditClick, onBuddyEditCl
                     className="weapon-card-img"
                     width={320}
                     height={90}
-                    style={{ objectFit: 'contain', filter: isRandom ? 'brightness(0) invert(0.6)' : undefined }}
+                    style={{ objectFit: 'contain', filter: isRandom ? 'brightness(0) invert(0.18)' : undefined }}
                     unoptimized
                 />
             </div>
