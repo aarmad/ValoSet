@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import { useData } from '@/context/DataContext';
 import { LoadoutItemV1, Weapon } from '@/lib/types';
-import { IconLink, IconReset, IconDice } from '@/components/icons';
+import { IconLink, IconReset, IconShuffle } from '@/components/icons';
 import { isRandomFavorite } from '@/lib/randomFavorite';
 
 
@@ -113,13 +113,21 @@ export default function WeaponCard({ weapon, onClick, onEditClick, onBuddyEditCl
                 }
                 {isRandom && (
                     <span
-                        className="position-absolute d-inline-flex align-items-center justify-content-center rounded-circle"
-                        style={{ top: '0.25rem', left: '0.25rem', zIndex: 1, width: '22px', height: '22px', background: 'rgba(0,0,0,0.55)', border: '1px solid var(--pulse)', color: 'var(--pulse)' }}
+                        className="position-absolute d-inline-flex align-items-center justify-content-center"
+                        style={{ top: 0, left: 0, right: 0, bottom: 0, zIndex: 1, color: '#fff', pointerEvents: 'none' }}
                         title="Random favorite — VALORANT tire au sort parmi tes skins étoilés">
-                        <IconDice size={12} />
+                        <IconShuffle size={38} />
                     </span>
                 )}
-                <Image src={displayIcon} alt={displayName} className="weapon-card-img" width={320} height={90} style={{ objectFit: 'contain' }} unoptimized />
+                <Image
+                    src={displayIcon}
+                    alt={displayName}
+                    className="weapon-card-img"
+                    width={320}
+                    height={90}
+                    style={{ objectFit: 'contain', filter: isRandom ? 'grayscale(1) brightness(0.4)' : undefined }}
+                    unoptimized
+                />
             </div>
             <div className="card-footer d-flex justify-content-between align-items-center p-1" style={{ gap: '0.5rem' }}>
                 <small className="text-muted text-truncate" style={{ minWidth: 0 }}>{displayName}</small>

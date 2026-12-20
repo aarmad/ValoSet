@@ -110,6 +110,19 @@ export function IconSidebar({ size = 16, className, style, title }: IconProps) {
     );
 }
 
+/** Shuffle / random arrows (Valorant's native random-favorite marker). */
+export function IconShuffle({ size = 16, className, style, title }: IconProps) {
+    return (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={className} style={style} role={title ? 'img' : undefined} aria-hidden={title ? undefined : true} aria-label={title}>
+            <path d="M16 3h5v5" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M4 20 21 3" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M21 16v5h-5" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="m15 15 6 6" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M4 4l5 5" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+    );
+}
+
 /** Star — outline by default, solid when `filled` (wishlist toggle). */
 export function IconStar({ size = 16, className, style, title, filled = false }: IconProps & { filled?: boolean }) {
     return (
