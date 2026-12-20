@@ -22,9 +22,13 @@ import { useData } from '@/context/DataContext';
 import { usePresets, NamingMode, defaultPreset } from '@/hooks/usePresets';
 import { useLoadout } from '@/hooks/useLoadout';
 import { useUiPreferences } from '@/hooks/useUiPreferences';
+import { useStoreAlert } from '@/hooks/useStoreAlert';
 
 export default function Home() {
-    const { agents, loading: dataContextLoading, isClientHealthy } = useData();
+    const { agents, weapons, loading: dataContextLoading, isClientHealthy } = useData();
+
+    // Native Windows notification + taskbar badge when a wishlisted skin is in the store.
+    useStoreAlert(weapons, isClientHealthy);
     const { preferences, updatePreferences, resetColors, toggleBuddyFavorite } = useUiPreferences();
     const [initialData, setInitialData] = useState<{ presets: Preset[], playerLoadout: Record<string, LoadoutItemV1> }>({ presets: [], playerLoadout: {} });
     const [autoSelectAgent, setAutoSelectAgent] = useState<boolean>();
@@ -291,15 +295,23 @@ export default function Home() {
         }
     }
 
-    // A "random favorite" item resolves to one of its favorites, chosen at random,
-    // each time the loadout is applied to the game.
+    // Valorant's native "Random Favorite Skin" sentinel (same UUIDs for every gun).
+    const RANDOM_FAVORITE_SKIN = {
+        skinId: "3e3ad47a-4383-73f1-4d92-1693059dae8f",
+        skinLevelId: "1b9b82e2-4352-e339-f0f8-7d96d16b48e0",
+        chromaId: "093e8873-4d3d-b63d-e98f-d29fc401c8be",
+    };
+
+    // A "random favorite" item applies Valorant's NATIVE "Random Favorite Skin":
+    // a fixed sentinel skin that makes the game show the grey random-favorite icon
+    // and pick among the player's in-game favorites itself (re-rolled by Valorant,
+    // not by us). These three UUIDs are the same for every weapon.
     const resolveItem = (item: LoadoutItemV1): LoadoutItemV1 => {
-        if (item.randomFavorite && item.favorites && item.favorites.length > 0) {
-            const pick = item.favorites[Math.floor(Math.random() * item.favorites.length)];
+        if (item.randomFavorite) {
             return {
-                skinId: pick.skinId,
-                skinLevelId: pick.skinLevelId,
-                chromaId: pick.chromaId,
+                skinId: RANDOM_FAVORITE_SKIN.skinId,
+                skinLevelId: RANDOM_FAVORITE_SKIN.skinLevelId,
+                chromaId: RANDOM_FAVORITE_SKIN.chromaId,
                 charmID: item.charmID,
                 charmLevelID: item.charmLevelID,
             };
