@@ -88,8 +88,12 @@ export function DataProvider({ children }: { children: ReactNode }) {
     }, []);
 
     useEffect(() => {
+        let timeoutId: ReturnType<typeof setTimeout>;
+        let cancelled = false;
+
         const healthCheck = async () => {
             const isHealthy = await getHealth();
+            if (cancelled) return;
             setIsClientHealthy(isHealthy);
             if (isHealthy) {
                 if (loading) {
@@ -100,12 +104,18 @@ export function DataProvider({ children }: { children: ReactNode }) {
                     setLoading(true);
                 }
             }
+            // Poll rapidement tant que le jeu n'est pas détecté (lancement),
+            // puis on espace une fois connecté pour économiser les requêtes.
+            const delay = isHealthy ? 15000 : 3000;
+            timeoutId = setTimeout(healthCheck, delay);
         };
 
         healthCheck();
-        const intervalId = setInterval(healthCheck, 3000);
 
-        return () => clearInterval(intervalId);
+        return () => {
+            cancelled = true;
+            clearTimeout(timeoutId);
+        };
     }, [loading, loadData]);
 
     const value = useMemo(
