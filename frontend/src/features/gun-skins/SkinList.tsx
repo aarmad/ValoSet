@@ -33,11 +33,15 @@ export default function SkinList({ weapon, ownedLevelIDs, ownedChromaIDs, onSkin
         }, {} as Record<string, number>);
     }, [contentTiers]);
 
+    // O(1) ownership lookups (the owned arrays can hold hundreds of ids).
+    const ownedLevelSet = useMemo(() => new Set(ownedLevelIDs), [ownedLevelIDs]);
+    const ownedChromaSet = useMemo(() => new Set(ownedChromaIDs), [ownedChromaIDs]);
+
     const ownedSkins = useMemo(() => {
         const skins = weapon.skins
             .filter(skin => {
-                const hasOwnedLevel = skin.levels.some(level => ownedLevelIDs.includes(level.uuid));
-                const hasOwnedChroma = skin.chromas.some(chroma => ownedChromaIDs.includes(chroma.uuid));
+                const hasOwnedLevel = skin.levels.some(level => ownedLevelSet.has(level.uuid));
+                const hasOwnedChroma = skin.chromas.some(chroma => ownedChromaSet.has(chroma.uuid));
                 return (hasOwnedLevel || hasOwnedChroma);
             });
 
@@ -51,7 +55,7 @@ export default function SkinList({ weapon, ownedLevelIDs, ownedChromaIDs, onSkin
         });
 
         return skins;
-    }, [weapon.skins, ownedLevelIDs, ownedChromaIDs, tierRankMap]);
+    }, [weapon.skins, ownedLevelSet, ownedChromaSet, tierRankMap]);
 
     const filteredSkins = useMemo(() => {
         return ownedSkins.filter(skin =>

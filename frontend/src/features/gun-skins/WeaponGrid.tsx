@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { useData } from '@/context/DataContext';
 import { Weapon, LoadoutItemV1, Skin } from '@/lib/types';
 import WeaponCard from './WeaponCard';
@@ -46,34 +46,41 @@ export default function WeaponGrid({ onSkinSelectAction, onRandomFavoriteSelectA
     const [gridEl, setGridEl] = useState<HTMLDivElement | null>(null);
     const gridSize = useElementSize(gridEl);
 
-    const handleWeaponClick = (weapon: Weapon) => {
+    // Latest mutable values kept in a ref so the card callbacks below stay stable
+    // (empty deps) even as the loadout / action props change identity — this is what
+    // lets the memoized WeaponCards avoid re-rendering on unrelated parent updates.
+    const latestRef = useRef({ currentLoadout, parent, onSkinSelectAction, onSkinResetAction });
+    latestRef.current = { currentLoadout, parent, onSkinSelectAction, onSkinResetAction };
+
+    const handleWeaponClick = useCallback((weapon: Weapon) => {
         setSelectedWeapon(weapon);
         setShowSkinListModal(true);
-    };
+    }, []);
 
-    const handleEditSkinClick = (weapon: Weapon) => {
+    const handleEditSkinClick = useCallback((weapon: Weapon) => {
+        const { currentLoadout, parent, onSkinSelectAction } = latestRef.current;
         const itemToEdit = currentLoadout[weapon.uuid] || (parent ? parent[weapon.uuid] : undefined);
         if (!currentLoadout[weapon.uuid] && parent?.[weapon.uuid]) {
             const parentItem = parent[weapon.uuid];
             onSkinSelectAction(weapon.uuid, parentItem.skinId, parentItem.skinLevelId, parentItem.chromaId);
         }
-
+        if (!itemToEdit) return;
         const skin = weapon.skins.find(s => s.uuid === itemToEdit.skinId);
         if (skin) {
             setSelectedWeapon(weapon);
             setSelectedSkin(skin);
             setShowLevelAndChromaModal(true);
         }
-    };
+    }, []);
 
-    const handleBuddyEditClick = (weapon: Weapon) => {
+    const handleBuddyEditClick = useCallback((weapon: Weapon) => {
         setSelectedWeaponForBuddy(weapon);
         setShowBuddyModal(true);
-    };
+    }, []);
 
-    const handleResetSkinClick = (weapon: Weapon) => {
-        onSkinResetAction(weapon.uuid);
-    }
+    const handleResetSkinClick = useCallback((weapon: Weapon) => {
+        latestRef.current.onSkinResetAction(weapon.uuid);
+    }, []);
 
     const handleCloseBuddyModal = () => {
         setShowBuddyModal(false);
@@ -125,10 +132,10 @@ export default function WeaponGrid({ onSkinSelectAction, onRandomFavoriteSelectA
             weapon={weapon}
             ownedLevelIDs={ownedLevelIDs}
             ownedChromaIDs={ownedChromaIDs}
-            onClick={() => handleWeaponClick(weapon)}
-            onEditClick={() => handleEditSkinClick(weapon)}
-            onBuddyEditClick={() => handleBuddyEditClick(weapon)}
-            onHandleResetSkinClick={() => handleResetSkinClick(weapon)}
+            onSelect={handleWeaponClick}
+            onEdit={handleEditSkinClick}
+            onBuddyEdit={handleBuddyEditClick}
+            onReset={handleResetSkinClick}
             selectedItem={currentLoadout[weapon.uuid]}
             parentItem={parent ? parent[weapon.uuid] : undefined}
         />

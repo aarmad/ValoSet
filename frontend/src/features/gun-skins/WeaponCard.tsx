@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import { memo } from 'react';
 import { useData } from '@/context/DataContext';
 import { LoadoutItemV1, Weapon } from '@/lib/types';
 import { IconLink, IconReset, IconShuffle } from '@/components/icons';
@@ -7,17 +8,20 @@ import { isRandomFavorite } from '@/lib/randomFavorite';
 
 type WeaponCardProps = {
     weapon: Weapon;
-    onClick: () => void;
-    onEditClick: () => void;
-    onBuddyEditClick: () => void;
-    onHandleResetSkinClick: () => void;
+    // Weapon-passing callbacks so WeaponGrid can keep them stable (see useCallback
+    // there) and this card can be memoized — otherwise all 21 cards re-render on
+    // every parent render (modal open, resize, …).
+    onSelect: (weapon: Weapon) => void;
+    onEdit: (weapon: Weapon) => void;
+    onBuddyEdit: (weapon: Weapon) => void;
+    onReset: (weapon: Weapon) => void;
     ownedLevelIDs: string[];
     ownedChromaIDs: string[];
-    selectedItem: LoadoutItemV1;
-    parentItem: LoadoutItemV1 | undefined;
+    selectedItem?: LoadoutItemV1;
+    parentItem?: LoadoutItemV1;
 };
 
-export default function WeaponCard({ weapon, onClick, onEditClick, onBuddyEditClick, onHandleResetSkinClick, ownedLevelIDs, ownedChromaIDs, selectedItem, parentItem }: WeaponCardProps) {
+function WeaponCard({ weapon, onSelect, onEdit, onBuddyEdit, onReset, ownedLevelIDs, ownedChromaIDs, selectedItem, parentItem }: WeaponCardProps) {
     let item: LoadoutItemV1;
     if (selectedItem) {
         item = selectedItem;
@@ -65,23 +69,23 @@ export default function WeaponCard({ weapon, onClick, onEditClick, onBuddyEditCl
 
     const handleEditClick = (e: React.MouseEvent) => {
         e.stopPropagation(); // Prevent card's onClick from firing
-        onEditClick();
+        onEdit(weapon);
     };
 
     const handleBuddyEditClick = (e: React.MouseEvent) => {
         e.stopPropagation();
-        onBuddyEditClick();
+        onBuddyEdit(weapon);
     };
 
     const handleResetSkinClick = (e: React.MouseEvent) => {
         e.stopPropagation();
-        onHandleResetSkinClick();
+        onReset(weapon);
     }
 
     return (
         <div
             className="card weapon-card card-hover"
-            onClick={onClick}
+            onClick={() => onSelect(weapon)}
             style={{
                 cursor: 'pointer',
                 opacity: selectedItem ? 1 : 0.55,
@@ -140,3 +144,5 @@ export default function WeaponCard({ weapon, onClick, onEditClick, onBuddyEditCl
         </div>
     );
 }
+
+export default memo(WeaponCard);

@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback, useMemo, ReactNode } from 'react';
 import { Agent, Weapon, GunBuddy, ContentTier, OwnedBuddy } from '@/lib/types';
 import { getAgents, getWeapons, getGunBuddies, getContentTiers, getOwnedSkins, getOwnedGunBuddies, getHealth, getOwnedAgents } from '@/services/api';
 import { LocalClientError } from '@/lib/errors';
@@ -108,8 +108,13 @@ export function DataProvider({ children }: { children: ReactNode }) {
         return () => clearInterval(intervalId);
     }, [loading, loadData]);
 
+    const value = useMemo(
+        () => ({ agents, weapons, ownedBuddies, contentTiers, ownedLevelIDs, ownedChromaIDs, ownedBuddyIDs, loading, isClientHealthy }),
+        [agents, weapons, ownedBuddies, contentTiers, ownedLevelIDs, ownedChromaIDs, ownedBuddyIDs, loading, isClientHealthy],
+    );
+
     return (
-        <DataContext.Provider value={{ agents, weapons, ownedBuddies, contentTiers, ownedLevelIDs, ownedChromaIDs, ownedBuddyIDs, loading, isClientHealthy }}>
+        <DataContext.Provider value={value}>
             {children}
         </DataContext.Provider>
     );
