@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/truearken/valclient/valclient"
 )
@@ -48,6 +49,8 @@ func GetRaw(val *valclient.ValClient) ([]byte, error) {
 		return nil, err
 	}
 
+	fileMu.Lock()
+	defer fileMu.Unlock()
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err
@@ -56,17 +59,16 @@ func GetRaw(val *valclient.ValClient) ([]byte, error) {
 	return data, nil
 }
 
+// SaveRaw replaces the presets, after checking them and backing up the current ones.
 func SaveRaw(val *valclient.ValClient, bytes []byte) error {
 	path, err := getPath(val)
 	if err != nil {
 		return err
 	}
 
-	if err := os.WriteFile(path, bytes, 0644); err != nil {
-		return err
-	}
-
-	return nil
+	fileMu.Lock()
+	defer fileMu.Unlock()
+	return save(path, bytes, time.Now())
 }
 
 func Apply(val *valclient.ValClient, newLoadout map[string]LoadoutItemV1) error {

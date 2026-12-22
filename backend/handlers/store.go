@@ -1,6 +1,13 @@
 package handlers
 
-import "net/http"
+import (
+	"backend/storehistory"
+	"log/slog"
+	"net/http"
+	"time"
+
+	"github.com/truearken/valclient/valclient"
+)
 
 // Currency ids (used to read prices out of the Cost maps and the wallet balances).
 const (
@@ -55,6 +62,12 @@ type storefrontResponse struct {
 			TotalBaseCost              map[string]int `json:"TotalBaseCost"`
 			TotalDiscountedCost        map[string]int `json:"TotalDiscountedCost"`
 			DurationRemainingInSeconds int            `json:"DurationRemainingInSeconds"`
+			Items                      []struct {
+				Item struct {
+					ItemTypeID string `json:"ItemTypeID"`
+					ItemID     string `json:"ItemID"`
+				} `json:"Item"`
+			} `json:"Items"`
 		} `json:"Bundles"`
 	} `json:"FeaturedBundle"`
 	SkinsPanelLayout struct {
@@ -89,6 +102,8 @@ type BundleOffer struct {
 	Cost             int    `json:"Cost"`
 	DiscountedCost   int    `json:"DiscountedCost"`
 	RemainingSeconds int    `json:"RemainingSeconds"`
+	// SkinLevelIDs are the weapon skins included in the bundle.
+	SkinLevelIDs []string `json:"SkinLevelIds"`
 }
 
 type StoreResponse struct {
@@ -119,7 +134,14 @@ func (h *Handler) GetStore(w http.ResponseWriter, r *http.Request) {
 	}
 
 	for _, b := range sf.FeaturedBundle.Bundles {
+		skins := make([]string, 0, len(b.Items))
+		for _, i := range b.Items {
+			if i.Item.ItemTypeID == string(valclient.ITEM_TYPE_SKINS) {
+				skins = append(skins, i.Item.ItemID)
+			}
+		}
 		resp.Bundles = append(resp.Bundles, BundleOffer{
+			SkinLevelIDs:     skins,
 			BundleID:         b.DataAssetID,
 			Cost:             b.TotalBaseCost[vpCurrencyID],
 			DiscountedCost:   b.TotalDiscountedCost[vpCurrencyID],
@@ -151,5 +173,35 @@ func (h *Handler) GetStore(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	h.recordHistory(resp)
 	h.returnAny(w, resp)
+}
+
+// recordHistory keeps a trace of the rotation. A failure is only logged: it must
+// never prevent the store from showing.
+func (h *Handler) recordHistory(s *StoreResponse) {
+	daily := make([]storehistory.Offer, 0, len(s.Daily))
+	for _, o := range s.Daily {
+		daily = append(daily, storehistory.Offer{SkinLevelID: o.SkinLevelID, Price: o.Cost})
+	}
+	night := make([]storehistory.Offer, 0, len(s.NightMarket))
+	for _, o := range s.NightMarket {
+		night = append(night, storehistory.Offer{SkinLevelID: o.SkinLevelID, Price: o.DiscountCost})
+	}
+	err := storehistory.Record(h.Val.Player.Uuid, time.Now(),
+		daily, time.Duration(s.DailyRemainingSeconds)*time.Second,
+		night, time.Duration(s.NightMarketRemainingSeconds)*time.Second)
+	if err != nil {
+		slog.Error("unable to record store history", "err", err)
+	}
+}
+
+// GetStoreHistory returns every rotation recorded so far for this player.
+func (h *Handler) GetStoreHistory(w http.ResponseWriter, r *http.Request) {
+	history, err := storehistory.Get(h.Val.Player.Uuid)
+	if err != nil {
+		h.returnError(w, err)
+		return
+	}
+	h.returnAny(w, history)
 }
