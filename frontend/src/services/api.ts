@@ -1,4 +1,4 @@
-import { Weapon, Agent, OwnedSkinsResponse, LoadoutItemV1, Preset, GunBuddy, ContentTier, OwnedGunBuddiesResponse, OwnedAgentsResponse, StoreResponse, WalletResponse  } from '@/lib/types';
+import { Weapon, Agent, OwnedSkinsResponse, LoadoutItemV1, Preset, GunBuddy, ContentTier, OwnedGunBuddiesResponse, OwnedAgentsResponse, StoreResponse, WalletResponse, StoreHistory, PresetBackup } from '@/lib/types';
 import { LocalClientError, ApiError } from '@/lib/errors';
 import { fetch } from '@tauri-apps/plugin-http';
 
@@ -262,6 +262,29 @@ export async function savePresets(presets: Preset[]): Promise<void> {
         console.error(error);
         throw new LocalClientError();
     }
+}
+
+export async function getPresetBackups(): Promise<PresetBackup[]> {
+    const response = await fetch(LOCAL_URL + '/presets/backups');
+    if (!response.ok) {
+        throw new ApiError((await response.text()) || 'Failed to fetch preset backups');
+    }
+    return await response.json();
+}
+
+export async function restorePresetBackup(id: string): Promise<void> {
+    const response = await fetch(`${LOCAL_URL}/presets/backups/${id}/restore`, { method: 'POST' });
+    if (!response.ok) {
+        throw new ApiError((await response.text()) || 'Failed to restore preset backup');
+    }
+}
+
+export async function getStoreHistory(): Promise<StoreHistory> {
+    const response = await fetch(LOCAL_URL + '/store/history');
+    if (!response.ok) {
+        throw new ApiError((await response.text()) || 'Failed to fetch store history');
+    }
+    return await response.json();
 }
 
 export async function applyLoadout(loadout: Record<string, LoadoutItemV1>): Promise<void> {

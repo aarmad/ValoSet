@@ -35,6 +35,17 @@ function writeNotified(ids: string[]) {
     }
 }
 
+/** Shows a native notification. Returns false when Windows refused it. */
+export async function notify(title: string, body: string): Promise<boolean> {
+    try {
+        const granted = (await isPermissionGranted()) || (await requestPermission()) === "granted";
+        if (granted) sendNotification({ title, body });
+        return granted;
+    } catch {
+        return false;
+    }
+}
+
 async function setTaskbarBadge(on: boolean) {
     try {
         const win = getCurrentWindow();
@@ -51,7 +62,7 @@ async function setTaskbarBadge(on: boolean) {
 }
 
 /**
- * Watches the daily store for skins on the user's wishlist. When one is present it
+ * Watches the store (daily, night market, bundles) for skins on the user's wishlist. When one is present it
  * shows a native Windows notification (once per rotation) and puts a badge on the
  * taskbar icon; the badge is cleared when no wishlisted skin is in the store.
  * Requires VALORANT to be running (the store is per-account).
@@ -81,7 +92,16 @@ export function useStoreAlert(weapons: Weapon[], isClientHealthy: boolean) {
             }
         }
 
+        // Look again right after the daily reset, not up to 10 minutes later.
+        let timer: ReturnType<typeof setTimeout>;
         const check = async () => {
+            const secondsLeft = await checkStore();
+            if (cancelled) return;
+            const untilReset = secondsLeft ? (secondsLeft + 5) * 1000 : Infinity;
+            timer = setTimeout(check, Math.min(CHECK_INTERVAL_MS, untilReset));
+        };
+
+        const checkStore = async (): Promise<number | undefined> => {
             let store;
             try {
                 store = await getStore();
@@ -100,34 +120,35 @@ export function useStoreAlert(weapons: Weapon[], isClientHealthy: boolean) {
                 if (id) storeSkins.add(id);
             }
 
+            for (const b of store.Bundles ?? []) {
+                for (const level of b.SkinLevelIds ?? []) {
+                    const id = levelToSkin.get(level);
+                    if (id) storeSkins.add(id);
+                }
+            }
+
             const matches = wishRef.current.filter((id) => storeSkins.has(id));
             await setTaskbarBadge(matches.length > 0);
 
             const notified = readNotified();
             const fresh = matches.filter((id) => !notified.includes(id));
             if (fresh.length > 0) {
-                let granted = await isPermissionGranted();
-                if (!granted) granted = (await requestPermission()) === "granted";
-                if (granted) {
-                    const names = fresh.map((id) => skinName.get(id)).filter(Boolean) as string[];
-                    sendNotification({
-                        title:
-                            fresh.length > 1
-                                ? `${fresh.length} skins de ta wishlist en boutique !`
-                                : "Un skin de ta wishlist est en boutique !",
-                        body: names.join(", "),
-                    });
-                }
+                const names = fresh.map((id) => skinName.get(id)).filter(Boolean) as string[];
+                const title = fresh.length > 1
+                    ? `${fresh.length} skins de ta wishlist en boutique !`
+                    : "Un skin de ta wishlist est en boutique !";
+                // Not shown: leave it unrecorded so the next check tries again.
+                if (!(await notify(title, names.join(", ")))) return store.DailyRemainingSeconds;
             }
             // Store the current matches so a skin that leaves then returns re-notifies.
             writeNotified(matches);
+            return store.DailyRemainingSeconds;
         };
 
         check();
-        const t = setInterval(check, CHECK_INTERVAL_MS);
         return () => {
             cancelled = true;
-            clearInterval(t);
+            clearTimeout(timer);
         };
     // idsKey re-runs the check when the wishlist changes (new skin may already be in store).
     }, [isClientHealthy, weapons, idsKey]);

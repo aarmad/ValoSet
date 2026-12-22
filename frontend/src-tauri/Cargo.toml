@@ -37,3 +37,4 @@ tauri-plugin-autostart = "2"
 # HTMAXBUTTON, which the WebView2 child window otherwise swallows.
 [target.'cfg(windows)'.dependencies]
 tauri-plugin-snap-layout = "1"
+winreg = "0.55"

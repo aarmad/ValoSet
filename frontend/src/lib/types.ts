@@ -123,6 +123,25 @@ export interface StoreBundleOffer {
     Cost: number;
     DiscountedCost: number;
     RemainingSeconds: number;
+    SkinLevelIds: string[];
+}
+
+export interface StoreRotation {
+    /** UTC days, as YYYY-MM-DD. */
+    start: string;
+    end: string;
+    offers: { skinLevelId: string; price: number }[];
+}
+
+export interface StoreHistory {
+    daily: StoreRotation[];
+    nightMarket: StoreRotation[];
+}
+
+export interface PresetBackup {
+    id: string;
+    createdAt: string;
+    names: string[];
 }
 
 export interface WalletResponse {

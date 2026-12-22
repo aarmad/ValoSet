@@ -3,10 +3,12 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import Image from "next/image";
 import { useData } from "@/context/DataContext";
-import { getStore, getBundle, getWallet, type BundleInfo } from "@/services/api";
+import { getStore, getBundle, getWallet, getStoreHistory, type BundleInfo } from "@/services/api";
 import { LocalClientError } from "@/lib/errors";
-import type { StoreResponse, WalletResponse } from "@/lib/types";
+import type { StoreResponse, StoreHistory as History, WalletResponse } from "@/lib/types";
 import { useWishlist } from "@/hooks/useWishlist";
+import { notify } from "@/hooks/useStoreAlert";
+import StoreHistory, { formatDay } from "@/features/store/StoreHistory";
 import { IconStar, IconBell } from "@/components/icons";
 
 /** A skin the user can add to their wishlist. */
@@ -52,6 +54,8 @@ export default function BoutiqueView() {
     const [bundleLeft, setBundleLeft] = useState(0);
     const [bundleInfo, setBundleInfo] = useState<Record<string, BundleInfo>>({});
     const [wallet, setWallet] = useState<WalletResponse | null>(null);
+    const [history, setHistory] = useState<History | null>(null);
+    const [testResult, setTestResult] = useState<string | null>(null);
 
     // skinLevelId -> resolved skin (name/image/tier), built from the weapons data.
     const levelMap = useMemo(() => {
@@ -110,14 +114,29 @@ export default function BoutiqueView() {
         return m;
     }, [weapons]);
 
-    // Skin uuids currently offered (daily + night market).
+    // Skin uuids currently offered (daily, night market and bundles).
     const storeSkinIds = useMemo(() => {
         const set = new Set<string>();
         if (!store) return set;
         for (const o of store.Daily) { const id = levelToSkin.get(o.SkinLevelId); if (id) set.add(id); }
         for (const o of store.NightMarket) { const id = levelToSkin.get(o.SkinLevelId); if (id) set.add(id); }
+        for (const b of store.Bundles) for (const level of b.SkinLevelIds ?? []) { const id = levelToSkin.get(level); if (id) set.add(id); }
         return set;
     }, [store, levelToSkin]);
+
+    // skin uuid -> how often it was in the store, and the last day it was.
+    const seen = useMemo(() => {
+        const map = new Map<string, { count: number; last: string }>();
+        for (const r of [...(history?.daily ?? []), ...(history?.nightMarket ?? [])]) {
+            for (const o of r.offers) {
+                const id = levelToSkin.get(o.skinLevelId);
+                if (!id) continue;
+                const prev = map.get(id);
+                map.set(id, { count: (prev?.count ?? 0) + 1, last: prev && prev.last > r.start ? prev.last : r.start });
+            }
+        }
+        return map;
+    }, [history, levelToSkin]);
 
     // Wishlisted skins that are in the store right now.
     const wishMatches = useMemo(
@@ -141,6 +160,9 @@ export default function BoutiqueView() {
             setNightLeft(data.NightMarketRemainingSeconds);
             setBundleLeft(data.Bundles[0]?.RemainingSeconds ?? 0);
             setLoading(false);
+
+            // The backend records the rotation while serving it, so this includes today.
+            getStoreHistory().then(setHistory).catch(() => { /* the store still shows */ });
 
             // Resolve bundle names/images (valorant-api) in the background.
             const infos = await Promise.all(data.Bundles.map((b) => getBundle(b.BundleId)));
@@ -188,6 +210,13 @@ export default function BoutiqueView() {
         }, 3000);
         return () => clearTimeout(t);
     }, [dailyLeft, nightLeft, bundleLeft, store, isClientHealthy, load]);
+
+    const handleTestAlert = async () => {
+        const sent = await notify("Alerte wishlist", "Voilà à quoi ressemblera l’alerte quand un skin arrivera en boutique.");
+        setTestResult(sent
+            ? "Envoyée. Rien vu ? Vérifie que « Ne pas déranger » est coupé dans Windows."
+            : "Windows a refusé la notification.");
+    };
 
     const renderCard = (skinLevelId: string, key: string, priceNode: React.ReactNode) => {
         const resolved = levelMap.get(skinLevelId);
@@ -346,6 +375,11 @@ export default function BoutiqueView() {
                 </small>
             </div>
 
+            <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginTop: "1rem", color: "var(--ash)", fontSize: "0.8rem" }}>
+                <button type="button" className="btn btn-outline-secondary btn-sm" onClick={handleTestAlert}>Tester l’alerte</button>
+                <span role="status">{testResult ?? "ValoZone et VALORANT doivent être lancés pour recevoir les alertes."}</span>
+            </div>
+
             <div style={{ position: "relative", marginTop: "1rem", maxWidth: 420 }}>
                 <input
                     type="text"
@@ -389,7 +423,7 @@ export default function BoutiqueView() {
 
             {wishlist.ids.length === 0 ? (
                 <p style={{ color: "var(--ash)", marginTop: "1rem", fontSize: "0.85rem" }}>
-                    Cherche un skin ci-dessus (ou touche l’étoile sur une carte) pour l’ajouter. Tu seras prévenu ici quand il passe en boutique.
+                    Cherche un skin ci-dessus (ou touche l’étoile sur une carte) pour l’ajouter. Tu recevras une notification Windows quand il passe en boutique.
                 </p>
             ) : (
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(190px, 1fr))", gap: "1rem", marginTop: "1rem", marginBottom: "1rem" }}>
@@ -425,12 +459,22 @@ export default function BoutiqueView() {
                                 </div>
                                 {inStore
                                     ? <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontFamily: "var(--font-pixel)", fontSize: "0.62rem", color: "var(--pulse)", letterSpacing: "0.04em" }}><span className="dot" />EN BOUTIQUE</span>
-                                    : <span style={{ fontSize: "0.72rem", color: "var(--ash)" }}>Pas en boutique</span>}
+                                    : <span style={{ fontSize: "0.72rem", color: "var(--ash)" }}>
+                                        {seen.has(id)
+                                            ? `Vu ${seen.get(id)!.count} fois · ${formatDay(seen.get(id)!.last)}`
+                                            : "Pas en boutique"}
+                                    </span>}
                             </div>
                         );
                     })}
                 </div>
             )}
+
+            <StoreHistory
+                history={history}
+                resolve={(level) => levelMap.get(level)}
+                isWished={(level) => wishlist.has(levelToSkin.get(level) ?? "")}
+            />
         </div>
     );
 }

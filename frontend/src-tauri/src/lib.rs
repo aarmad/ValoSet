@@ -12,6 +12,27 @@ struct AppState {
     child: Mutex<Option<CommandChild>>,
 }
 
+/// Windows only displays notifications from apps it knows. Without an installer,
+/// nothing registers our identifier, so we do it ourselves (current user only).
+#[cfg(windows)]
+fn register_notification_identity(app: &tauri::AppHandle) -> Result<(), Box<dyn std::error::Error>> {
+    use winreg::{enums::HKEY_CURRENT_USER, RegKey};
+
+    let dir = app.path().app_local_data_dir()?;
+    std::fs::create_dir_all(&dir)?;
+    let icon = dir.join("notification.png");
+    std::fs::write(&icon, include_bytes!("../icons/128x128.png"))?;
+
+    let config = app.config();
+    let (key, _) = RegKey::predef(HKEY_CURRENT_USER).create_subkey(format!(
+        "Software\\Classes\\AppUserModelId\\{}",
+        config.identifier
+    ))?;
+    key.set_value("DisplayName", &config.product_name.as_deref().unwrap_or("ValoZone"))?;
+    key.set_value("IconUri", &icon.to_string_lossy().as_ref())?;
+    Ok(())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     #[allow(unused_mut)]
@@ -55,6 +76,12 @@ pub fn run() {
                 use tauri_plugin_autostart::ManagerExt;
                 let autostart_manager = app.autolaunch();
                 let _ = autostart_manager.enable();
+            }
+
+            // Best effort: the app works without notifications.
+            #[cfg(windows)]
+            if let Err(err) = register_notification_identity(app.handle()) {
+                eprintln!("unable to register notifications: {err}");
             }
 
             if cfg!(debug_assertions) {

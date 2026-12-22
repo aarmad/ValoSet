@@ -1,7 +1,9 @@
 "use client";
 
 import { useRef } from "react";
+import PresetBackups from "@/components/PresetBackups";
 import type { BackgroundStyle } from "@/hooks/useUiPreferences";
+import type { PresetBackup } from "@/lib/types";
 
 const ACCENT_PRESETS = ['#ff4655', '#f5a623', '#a855f7', '#3b82f6', '#22c55e', '#ec4899'];
 
@@ -33,6 +35,7 @@ type SettingsModalProps = {
     onRemoveAllBuddies: () => void;
     buddyCount: number;
     onAllRandomFavorite: () => void;
+    onRestoreBackup: (backup: PresetBackup) => void;
     isLoading: boolean;
 };
 
@@ -58,6 +61,7 @@ export default function SettingsModal({
     onRemoveAllBuddies,
     buddyCount,
     onAllRandomFavorite,
+    onRestoreBackup,
     isLoading,
 }: SettingsModalProps) {
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -183,6 +187,10 @@ export default function SettingsModal({
                                 ? `Strips the buddy from ${buddyCount} weapon${buddyCount === 1 ? '' : 's'} in the current loadout. Apply or save to keep it. Star buddies in the picker to pin your favorites to the top.`
                                 : 'No gun buddies in the current loadout. Star buddies in the picker to pin your favorites to the top.'}
                         </p>
+
+                        <hr className="my-4" style={{ borderColor: 'var(--line)' }} />
+
+                        <PresetBackups onRestore={onRestoreBackup} disabled={isLoading} />
 
                         <hr className="my-4" style={{ borderColor: 'var(--line)' }} />
 

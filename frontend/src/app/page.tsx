@@ -14,16 +14,16 @@ import BackgroundFX from '@/components/BackgroundFX';
 import BoutiqueView from '@/features/store/BoutiqueView';
 import ConfirmationModal from '@/components/ConfirmationModal';
 import UnsavedChangesModal from '@/components/UnsavedChangesModal';
-import { getPlayerLoadout, getPresets, getFavorites } from '@/services/api';
+import { getPlayerLoadout, getPresets, getFavorites, restorePresetBackup } from '@/services/api';
 import { getSettings, saveSettings } from '@/services/settings';
 import { LocalClientError } from '@/lib/errors';
-import { Preset, LoadoutItemV1, isVariant } from '@/lib/types';
+import { Preset, LoadoutItemV1, PresetBackup, isVariant } from '@/lib/types';
 import { useData } from '@/context/DataContext';
 import { usePresets, NamingMode, defaultPreset } from '@/hooks/usePresets';
 import { useLoadout } from '@/hooks/useLoadout';
 import { useUiPreferences } from '@/hooks/useUiPreferences';
 import { useStoreAlert } from '@/hooks/useStoreAlert';
-import { getRandomFavoriteSentinel } from '@/lib/randomFavorite';
+import { getRandomFavoriteSentinel, isRandomFavorite } from '@/lib/randomFavorite';
 
 export default function Home() {
     const { agents, weapons, loading: dataContextLoading, isClientHealthy } = useData();
@@ -214,6 +214,20 @@ export default function Home() {
         }
     };
 
+    // Bring back an automatic backup, then reload everything from the backend.
+    const handleRestoreBackup = async (backup: PresetBackup) => {
+        setShowSettings(false);
+        try {
+            await restorePresetBackup(backup.id);
+            await handlePresetSelect(defaultPreset); // the open preset may no longer exist
+            await loadInitialData();
+            showToastMessage(`${backup.names.length} preset${backup.names.length > 1 ? 's' : ''} restauré${backup.names.length > 1 ? 's' : ''}.`);
+        } catch (err) {
+            setErrorMessage(err instanceof Error ? err.message : 'Impossible de restaurer cette sauvegarde.');
+            setShowErrorModal(true);
+        }
+    };
+
     // Ctrl+S saves the preset being edited.
     useEffect(() => {
         const onKeyDown = (e: KeyboardEvent) => {
@@ -341,7 +355,7 @@ export default function Home() {
     // and pick among the player's in-game favorites itself (re-rolled by Valorant,
     // not by us). Each weapon has its OWN sentinel skin, keyed by weapon UUID.
     const resolveItem = (weaponId: string, item: LoadoutItemV1): LoadoutItemV1 => {
-        if (item.randomFavorite) {
+        if (isRandomFavorite(item)) {
             // Always re-derive from the weapon's own sentinel. This also repairs older
             // presets that stored the Classic sentinel for every weapon.
             const sentinel = getRandomFavoriteSentinel(weaponId);
@@ -529,6 +543,7 @@ export default function Home() {
                 onRemoveAllBuddies={handleRemoveAllBuddies}
                 buddyCount={buddyCount}
                 onAllRandomFavorite={handleAllRandomFavorite}
+                onRestoreBackup={(backup) => guardNavigation(() => handleRestoreBackup(backup))}
                 isLoading={isLoading}
             />
         </>
