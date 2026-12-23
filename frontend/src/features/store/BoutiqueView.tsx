@@ -7,7 +7,6 @@ import { getStore, getBundle, getWallet, getStoreHistory, type BundleInfo } from
 import { LocalClientError } from "@/lib/errors";
 import type { StoreResponse, StoreHistory as History, WalletResponse } from "@/lib/types";
 import { useWishlist } from "@/hooks/useWishlist";
-import { notify } from "@/hooks/useStoreAlert";
 import StoreHistory, { formatDay } from "@/features/store/StoreHistory";
 import { IconStar, IconBell } from "@/components/icons";
 
@@ -55,7 +54,6 @@ export default function BoutiqueView() {
     const [bundleInfo, setBundleInfo] = useState<Record<string, BundleInfo>>({});
     const [wallet, setWallet] = useState<WalletResponse | null>(null);
     const [history, setHistory] = useState<History | null>(null);
-    const [testResult, setTestResult] = useState<string | null>(null);
 
     // skinLevelId -> resolved skin (name/image/tier), built from the weapons data.
     const levelMap = useMemo(() => {
@@ -210,13 +208,6 @@ export default function BoutiqueView() {
         }, 3000);
         return () => clearTimeout(t);
     }, [dailyLeft, nightLeft, bundleLeft, store, isClientHealthy, load]);
-
-    const handleTestAlert = async () => {
-        const sent = await notify("Alerte wishlist", "Voilà à quoi ressemblera l’alerte quand un skin arrivera en boutique.");
-        setTestResult(sent
-            ? "Envoyée. Rien vu ? Vérifie que « Ne pas déranger » est coupé dans Windows."
-            : "Windows a refusé la notification.");
-    };
 
     const renderCard = (skinLevelId: string, key: string, priceNode: React.ReactNode) => {
         const resolved = levelMap.get(skinLevelId);
@@ -375,10 +366,9 @@ export default function BoutiqueView() {
                 </small>
             </div>
 
-            <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginTop: "1rem", color: "var(--ash)", fontSize: "0.8rem" }}>
-                <button type="button" className="btn btn-outline-secondary btn-sm" onClick={handleTestAlert}>Tester l’alerte</button>
-                <span role="status">{testResult ?? "ValoZone et VALORANT doivent être lancés pour recevoir les alertes."}</span>
-            </div>
+            <p style={{ margin: "1rem 0 0", color: "var(--ash)", fontSize: "0.8rem" }}>
+                ValoZone et VALORANT doivent être lancés pour recevoir les alertes.
+            </p>
 
             <div style={{ position: "relative", marginTop: "1rem", maxWidth: 420 }}>
                 <input

@@ -36,7 +36,7 @@ function writeNotified(ids: string[]) {
 }
 
 /** Shows a native notification. Returns false when Windows refused it. */
-export async function notify(title: string, body: string): Promise<boolean> {
+async function notify(title: string, body: string): Promise<boolean> {
     try {
         const granted = (await isPermissionGranted()) || (await requestPermission()) === "granted";
         if (granted) sendNotification({ title, body });
